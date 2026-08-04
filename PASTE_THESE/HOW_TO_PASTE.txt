@@ -1,0 +1,38 @@
+PASTE MAP — replace entire file contents (Ctrl/Cmd+A → paste)
+
+═══════════════════════════════════════════════════════════
+HOME CARE Apps Script project
+Sheet: 1SuhZclkLi-HZO3rvjvKhyeC5_v8dU8G5ynuKdt98FVc
+Folder: 1_HomeCare/
+═══════════════════════════════════════════════════════════
+  Code.gs                  → replace Code.gs
+  Setup.gs                 → replace Setup.gs
+  Mechanics_FromDaybook.gs → replace Mechanics_FromDaybook.gs
+
+Then in editor: Run  repairSlotTimes()  once
+Optional if old Daybook bookings hidden: Run  repairStaleMechanics()  once
+Deploy → Manage deployments → pencil → Version = New version → Deploy
+Test /dev first
+
+IMPORTANT — Daybook booking Home Care pe dikhe:
+1. Paste Home Care Code.gs (OPEN #1 mechMatch + date harden) + New version
+2. Admin Job board date = booking ki SlotDate (sirf "aaj" nahi)
+3. Sheet Jobs YYYY-MM mein row check karo — JobNo / SlotDate / Mechanic
+4. Mechanic app: localStorage.removeItem('hc_mech'); reload; re-pick
+5. Daybook bridge bhi naya paste (hsResolveMech_) — galat Daybook staff ID nahi likhega
+
+═══════════════════════════════════════════════════════════
+DAYBOOK Apps Script project  (Home Service bridge ONLY)
+Sheet: 10Qq8eCY1KXgf7qM4ngfopRDgJGuWWK8WFSOaJch9sEE
+Folder: 2_Daybook/
+═══════════════════════════════════════════════════════════
+  Daybook_HomeService.gs → replace Daybook_HomeService.gs
+
+Do NOT touch Daybook Code.gs / Data.gs / Index.html for this paste.
+Deploy → Manage deployments → pencil → Version = New version → Deploy
+Test /dev first
+
+Do NOT paste Code_OPEN_FIXES.gs (notes only, not a real project file).
+
+OPEN #3 (Booking list): fixed inside Daybook_HomeService.gs — hsUpcoming returns array.
+After paste Daybook bridge → Deploy New version → hard-refresh → Booking list.
