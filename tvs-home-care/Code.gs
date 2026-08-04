@@ -47,7 +47,8 @@ function jobSheet_(dateObj) {
   var ss = ss_();
   var sh = ss.getSheetByName(name);
   if (!sh && typeof ensureJobSheet_ === 'function') {
-    sh = ensureJobSheet_(dateObj instanceof Date ? dateObj : new Date(dateObj));
+    var res = ensureJobSheet_(dateObj instanceof Date ? dateObj : new Date(dateObj));
+    sh = (res && res.sheet) ? res.sheet : ss.getSheetByName(name);
   }
   if (!sh) throw new Error('Jobs sheet nahi mili: ' + name);
   return sh;
