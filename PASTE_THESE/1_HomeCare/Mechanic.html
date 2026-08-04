@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TVS Home Care</title>
+<style>
+/* ---------- TVS Home Care | Mechanic App ----------
+   Rang: TVS neela #0B5FB0, laal #E4002B
+   Design: mobile first, bade button, kam text, low-end Android friendly
+--------------------------------------------------- */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#F2F4F7;
+  font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  color:#1A1D21;font-size:15px;line-height:1.5;overscroll-behavior-y:contain}
+
+/* Header */
+.hdr{position:sticky;top:0;z-index:50;background:#0B5FB0;color:#fff;
+  padding:11px 14px;display:flex;align-items:center;justify-content:space-between}
+.hdr .brand{display:flex;align-items:center;gap:8px;font-size:15px}
+.hdr .brand b{font-weight:700;letter-spacing:.5px}
+.hdr .brand span.sep{width:1px;height:15px;background:rgba(255,255,255,.4)}
+.hdr .who{font-size:12px;opacity:.9}
+.hdr .back{background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:0 8px 0 0;cursor:pointer}
+
+/* Net / sync patti */
+.netbar{display:none;padding:7px 14px;font-size:12.5px;text-align:center}
+.netbar.off{display:block;background:#FDECEC;color:#8C1D1D}
+.netbar.sync{display:block;background:#FFF4DC;color:#7A4B06}
+
+.wrap{padding:12px 12px 90px;max-width:560px;margin:0 auto}
+
+/* Card */
+.card{background:#fff;border-radius:12px;padding:13px 14px;margin-bottom:11px;
+  border:1px solid #E3E7EC}
+.card.tap{cursor:pointer}
+.card.tap:active{background:#F7F9FB}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.name{font-size:16px;font-weight:600;margin:0}
+.sub{font-size:12.5px;color:#6B7280;margin:2px 0 0}
+.meta{font-size:12.5px;color:#4B5563;margin:8px 0 0}
+.meta i{color:#9AA3AE;font-style:normal;margin-right:5px}
+
+/* Pill */
+.pill{font-size:11px;padding:3px 9px;border-radius:20px;white-space:nowrap;font-weight:600}
+.p-book{background:#EEF2F7;color:#3F4A57}
+.p-conf{background:#E8F1FC;color:#0B5FB0}
+.p-road{background:#FFF4DC;color:#7A4B06}
+.p-arr{background:#E7F4EC;color:#1D6B3A}
+.p-done{background:#E7F4EC;color:#1D6B3A}
+.p-miss{background:#FDECEC;color:#8C1D1D}
+.p-ver{background:#EEF2F7;color:#3F4A57}
+
+/* Slot label */
+.slot{font-size:12px;font-weight:700;color:#0B5FB0;background:#E8F1FC;
+  padding:3px 9px;border-radius:6px}
+
+/* Button */
+.btn{display:block;width:100%;padding:14px;border-radius:10px;border:1px solid #CBD3DC;
+  background:#fff;color:#1A1D21;font-size:15px;font-weight:600;cursor:pointer;
+  font-family:inherit;margin-top:9px}
+.btn:active{transform:scale(.99)}
+.btn.pri{background:#0B5FB0;border-color:#0B5FB0;color:#fff}
+.btn.dan{background:#fff;border-color:#E4002B;color:#E4002B}
+.btn.gho{background:transparent;border:0;color:#6B7280;font-weight:500;font-size:13.5px;padding:10px}
+.btn[disabled]{opacity:.45}
+.btn2{display:flex;gap:9px}
+.btn2 .btn{margin-top:9px}
+
+/* Form */
+label{display:block;font-size:12.5px;color:#4B5563;margin:12px 0 5px;font-weight:600}
+input,select,textarea{width:100%;padding:12px;border:1px solid #CBD3DC;border-radius:9px;
+  font-size:16px;font-family:inherit;background:#fff;color:#1A1D21}
+textarea{min-height:78px;resize:vertical}
+input:focus,select,textarea:focus{outline:none;border-color:#0B5FB0}
+.hint{font-size:11.5px;color:#8B94A0;margin-top:4px}
+
+/* Chip chunav */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.chip{padding:11px 16px;border:1px solid #CBD3DC;border-radius:9px;background:#fff;
+  font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:#0B5FB0;border-color:#0B5FB0;color:#fff}
+
+/* Photo */
+.phgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#EEF2F7}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  background:rgba(0,0,0,.6);color:#fff;border:0;font-size:14px;line-height:22px;cursor:pointer}
+.phadd{aspect-ratio:1;border:1.5px dashed #B6C0CC;border-radius:9px;background:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#6B7280;font-size:12px;cursor:pointer;gap:4px}
+.phadd b{font-size:24px;font-weight:400;line-height:1}
+
+/* Bill patti */
+.bill{background:#F7F9FB;border-radius:10px;padding:11px 13px;margin-top:12px}
+.bill .l{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0}
+.bill .t{display:flex;justify-content:space-between;font-size:17px;font-weight:700;
+  border-top:1px solid #E3E7EC;margin-top:6px;padding-top:8px}
+
+/* Signature - poori screen */
+.sigwrap{position:fixed;inset:0;background:#fff;z-index:200;display:none;flex-direction:column}
+.sigwrap.on{display:flex}
+.sighdr{background:#0B5FB0;color:#fff;padding:11px 14px;font-size:15px}
+.sigamt{padding:12px 14px;border-bottom:1px solid #E3E7EC;background:#F7F9FB}
+.sigask{padding:10px 14px 4px;font-size:13px;color:#6B7280;text-align:center}
+.sigbox{flex:1;margin:0 14px;border:1.5px dashed #CBD3DC;border-radius:10px;
+  position:relative;touch-action:none;overflow:hidden}
+#sigCanvas{width:100%;height:100%;display:block;touch-action:none}
+.sigline{position:absolute;left:16px;right:16px;bottom:34px;height:1px;background:#E3E7EC}
+.sigfoot{padding:10px 14px 16px}
+.sigtime{font-size:11.5px;color:#8B94A0;text-align:center;margin:8px 0 10px}
+
+/* Toast */
+.toast{position:fixed;left:14px;right:14px;bottom:18px;z-index:300;background:#1A1D21;
+  color:#fff;padding:13px 15px;border-radius:10px;font-size:14px;display:none;
+  box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.on{display:block}
+.toast.err{background:#8C1D1D}
+.toast.ok{background:#1D6B3A}
+
+/* Khali / loading */
+.empty{text-align:center;padding:50px 20px;color:#8B94A0;font-size:14px}
+.spin{width:26px;height:26px;border:3px solid #E3E7EC;border-top-color:#0B5FB0;
+  border-radius:50%;animation:sp .8s linear infinite;margin:36px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Neeche fix patti */
+.fixbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E3E7EC;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;z-index:60}
+.fixbar .btn{margin-top:0}
+
+.divider{height:1px;background:#E3E7EC;margin:12px 0}
+.k{font-size:12px;color:#8B94A0}
+.v{font-size:15px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#F7F9FB;border-radius:9px;padding:9px 11px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="brand">
+    <button class="back" id="btnBack" onclick="goBack()" style="display:none">&#8249;</button>
+    <b>TVS</b><span class="sep"></span><span id="hdrTitle">Home Care</span>
+  </div>
+  <div class="who" id="hdrWho"></div>
+</div>
+
+<div class="netbar" id="netbar"></div>
+
+<div class="wrap" id="app"><div class="spin"></div></div>
+
+<div class="fixbar" id="fixbar" style="display:none"></div>
+
+<!-- Signature poori screen -->
+<div class="sigwrap" id="sigWrap">
+  <div class="sighdr">Customer ka signature</div>
+  <div class="sigamt" id="sigAmt"></div>
+  <div class="sigask">Neeche apni ungli se sign karein</div>
+  <div class="sigbox"><canvas id="sigCanvas"></canvas><div class="sigline"></div></div>
+  <div class="sigfoot">
+    <div class="sigtime" id="sigTime">Sign karte hi samay apne aap lag jayega</div>
+    <div class="btn2">
+      <button class="btn" style="flex:0 0 96px" onclick="sigClear()">Mitao</button>
+      <button class="btn pri" style="flex:1" onclick="sigDone()">Theek hai</button>
+    </div>
+    <button class="btn gho" onclick="sigCancel()">Peeche jayein</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   STATE
+   ========================================================== */
+var S = {
+  mech: null,          // {id,name}
+  jobs: [],
+  cfg: {},
+  view: 'list',
+  job: null,
+  photos: [],          // {b64, mime, url}
+  sigData: null,
+  sigTime: null,
+  online: navigator.onLine,
+  syncing: false,
+  dateLabel: ''
+};
+
+var LS = {
+  mech: 'hc_mech',
+  queue: 'hc_queue',
+  draft: 'hc_draft_'
+};
+
+/* ==========================================================
+   BOOT
+   ========================================================== */
+window.addEventListener('online', function(){ S.online = true; paintNet(); flushQueue(); });
+window.addEventListener('offline', function(){ S.online = false; paintNet(); });
+
+document.addEventListener('DOMContentLoaded', boot);
+
+function boot(){
+  var saved = localStorage.getItem(LS.mech);
+  if (saved) { try { S.mech = JSON.parse(saved); } catch(e){} }
+  paintNet();
+  if (S.mech) loadJobs(); else loadMechPicker();
+}
+
+/* ==========================================================
+   MECHANIC CHUNAV (ek hi baar, phir yaad rahega)
+   ========================================================== */
+function loadMechPicker(){
+  el('app').innerHTML = '<div class="spin"></div>';
+  google.script.run.withSuccessHandler(function(d){
+    var h = '<div class="card"><p class="name">Aap kaun hain?</p>'
+          + '<p class="sub">Ek baar chunein, phir yaad rahega</p></div>';
+    if (!d.mechanics.length){
+      h += '<div class="empty">Abhi koi mechanic add nahi hai.<br>Office se _Mechanics sheet mein naam bharwayein.</div>';
+    }
+    d.mechanics.forEach(function(m){
+      h += '<div class="card tap" onclick="pickMech(\''+esc(m.id)+'\',\''+esc(m.name)+'\')">'
+         + '<div class="row"><div><p class="name">'+esc(m.name)+'</p>'
+         + '<p class="sub">'+esc(m.phone||'')+'</p></div><div class="slot">Chunein</div></div></div>';
+    });
+    el('app').innerHTML = h;
+  }).withFailureHandler(fatal).apiBookingForm();
+}
+
+function pickMech(id, name){
+  S.mech = {id:id, name:name};
+  localStorage.setItem(LS.mech, JSON.stringify(S.mech));
+  loadJobs();
+}
+
+/* ==========================================================
+   AAJ KE JOB
+   ========================================================== */
+function loadJobs(dateStr){
+  S.view = 'list';
+  if (dateStr) S.jobDate = dateStr;
+  if (!S.jobDate) {
+    var _d = new Date();
+    S.jobDate = _d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2);
+  }
+  el('hdrWho').textContent = S.mech ? S.mech.name : '';
+  el('btnBack').style.display = 'none';
+  el('hdrTitle').textContent = 'Home Care';
+  el('fixbar').style.display = 'none';
+  el('app').innerHTML = '<div class="spin"></div>';
+
+  if (!S.online){ paintList(); return; }
+
+  google.script.run.withSuccessHandler(function(d){
+    S.jobs = d.jobs || [];
+    S.cfg = d.cfg || {};
+    S.dateLabel = d.dateLabel || '';
+    try { localStorage.setItem('hc_cache', JSON.stringify(d)); } catch(e){}
+    paintList();
+    flushQueue();
+  }).withFailureHandler(function(e){
+    var c = localStorage.getItem('hc_cache');
+    if (c){ try { var d = JSON.parse(c); S.jobs = d.jobs; S.cfg = d.cfg; S.dateLabel = d.dateLabel; } catch(er){} }
+    paintList();
+  }).apiMechanicJobs(S.mech.id, S.jobDate, S.mech.name);
+}
+
+function paintList(){
+  var pend = queueGet().length;
+  var h = '<div class="row" style="margin:2px 4px 12px">'
+        + '<div style="flex:1"><div class="k">Din</div>'
+        + '<input type="date" id="mDate" value="'+esc(S.jobDate||'')+'" onchange="loadJobs(this.value)" '
+        + 'style="margin-top:4px;padding:8px;border:1px solid #ddd;border-radius:8px;width:100%"></div>'
+        + '<div class="slot">'+S.jobs.length+' job</div></div>';
+
+  if (!S.jobs.length){
+    h += '<div class="empty">Is din koi booking nahi.<br>Upar date badal ke dekho.</div>';
+  }
+
+  S.jobs.forEach(function(j){
+    h += '<div class="card tap" onclick="openJob(\''+esc(j.JobNo)+'\')">'
+       + '<div class="row"><div class="slot">'+esc(j.SlotTime)+'</div>'+pill(j.Status)+'</div>'
+       + '<p class="name" style="margin-top:9px">'+esc(j.CustName)+'</p>'
+       + '<p class="sub">'+esc(j.RegNo)+' &middot; '+esc(j.Model||'')+'</p>'
+       + '<div class="meta"><i>&#9679;</i>'+esc([j.HouseNo,j.Area].filter(Boolean).join(', '))
+       + (j.Landmark ? ' &middot; '+esc(j.Landmark) : '') + '</div>'
+       + (j.Complaint ? '<div class="meta" style="color:#0B5FB0"><i>&#9679;</i>'+esc(j.Complaint)+'</div>' : '')
+       + '</div>';
+  });
+
+  h += '<button class="btn" onclick="openCash()">Aaj ka hisaab dekhein</button>';
+  if (pend) h += '<button class="btn gho" onclick="flushQueue(true)">'+pend+' cheez sync hona baaki hai &mdash; abhi bhejein</button>';
+  h += '<button class="btn gho" onclick="switchMech()">Main '+esc(S.mech.name)+' nahi hoon</button>';
+
+  el('app').innerHTML = h;
+  el('fixbar').style.display = 'none';
+}
+
+function switchMech(){
+  if (queueGet().length){ toast('Pehle sync hone dein', 'err'); return; }
+  localStorage.removeItem(LS.mech);
+  S.mech = null;
+  loadMechPicker();
+}
+
+/* ==========================================================
+   EK JOB
+   ========================================================== */
+function openJob(jobNo){
+  S.job = S.jobs.filter(function(j){ return j.JobNo === jobNo; })[0];
+  if (!S.job) return;
+  S.view = 'job';
+  el('btnBack').style.display = 'block';
+  el('hdrTitle').textContent = S.job.JobNo;
+  paintJob();
+}
+
+function paintJob(){
+  var j = S.job;
+  var addr = [j.HouseNo, j.Area].filter(Boolean).join(', ');
+
+  var h = '<div class="card">'
+    + '<div class="row"><div class="slot">'+esc(j.SlotTime)+'</div>'+pill(j.Status)+'</div>'
+    + '<p class="name" style="margin-top:9px">'+esc(j.CustName)+'</p>'
+    + '<p class="sub">'+esc(j.RegNo)+' &middot; '+esc(j.Model||'')+' &middot; '+esc(j.ServiceType||'')+'</p>'
+    + '<div class="divider"></div>'
+    + '<div class="meta"><i>&#9679;</i>'+esc(addr)+'</div>'
+    + (j.Landmark ? '<div class="meta"><i>&#9679;</i>'+esc(j.Landmark)+'</div>' : '')
+    + (j.SiteNote ? '<div class="meta"><i>&#9679;</i>'+esc(j.SiteNote)+'</div>' : '')
+    + (j.SiteContact ? '<div class="meta"><i>&#9679;</i>Site pe: '+esc(j.SiteContact)+'</div>' : '')
+    + '<div class="btn2">'
+    + '<a class="btn" style="flex:1;text-align:center;text-decoration:none" href="tel:'+esc(j.Phone)+'">Call karein</a>'
+    + (j.MapLink ? '<a class="btn" style="flex:1;text-align:center;text-decoration:none" href="'+esc(j.MapLink)+'" target="_blank">Naksha</a>' : '')
+    + '</div></div>';
+
+  if (j.Complaint){
+    h += '<div class="card"><div class="k">Office ne likha</div>'
+       + '<p style="margin:6px 0 0;font-size:14.5px">'+esc(j.Complaint)+'</p></div>';
+  }
+  if (j.MechNote){
+    h += '<div class="card"><div class="k">Aapka note</div>'
+       + '<p style="margin:6px 0 0;font-size:14.5px">'+esc(j.MechNote)+'</p></div>';
+  }
+
+  // Status ke hisaab se agla kadam
+  var st = j.Status;
+  if (st === 'BOOKED'){
+    h += '<div class="card"><div class="k">Nikalne se pehle</div>'
+       + '<p class="sub" style="margin-top:5px">Customer ko call karke samay aur dikkat confirm kar lein.</p>'
+       + '<label>Apna note (marzi se)</label>'
+       + '<textarea id="mnote" placeholder="Jaise: chain se awaaz, brake bhi dekhna hai"></textarea>'
+       + '<button class="btn pri" onclick="doConfirm()">Confirm karke nikla</button></div>';
+  } else if (st === 'CONFIRMED'){
+    h += '<button class="btn pri" onclick="doArrive()">Pahunch gaya</button>'
+       + '<button class="btn gho" onclick="doNotDone()">Kaam nahi ho paya</button>';
+  } else if (st === 'ENROUTE'){
+    h += '<button class="btn pri" onclick="doArrive()">Pahunch gaya</button>'
+       + '<button class="btn gho" onclick="doNotDone()">Kaam nahi ho paya</button>';
+  } else if (st === 'ARRIVED'){
+    h += '<button class="btn pri" onclick="openWork()">Kaam poora karein</button>'
+       + '<button class="btn gho" onclick="doNotDone()">Kaam nahi ho paya</button>';
+  } else if (st === 'COMPLETED' || st === 'VERIFIED'){
+    h += '<div class="card"><div class="two">'
+       + '<div class="stat"><div class="k">Odometer</div><div class="v">'+num(j.OdoReading)+'</div></div>'
+       + '<div class="stat"><div class="k">'+esc(j.PayMode||'')+'</div><div class="v">&#8377; '+num(j.Amount)+'</div></div>'
+       + '</div><p class="sub" style="margin-top:10px">Poora hua '+esc(j.CompletedOn||'')+'</p></div>';
+  } else if (st === 'NOT_AVAILABLE'){
+    h += '<div class="card"><div class="k">Kaam nahi hua</div>'
+       + '<p style="margin:6px 0 0">'+esc(j.WorkDone||'')+'</p></div>';
+  }
+
+  el('app').innerHTML = h;
+  el('fixbar').style.display = 'none';
+}
+
+function doConfirm(){
+  var note = (el('mnote') && el('mnote').value || '').trim();
+  act('confirm', {jobNo:S.job.JobNo, note:note}, 'Confirm ho gaya', function(){
+    S.job.Status = 'CONFIRMED';
+    S.job.MechNote = note;
+    // Nikalne ka time bhi saath hi
+    getGPS(function(g){ act('depart', {jobNo:S.job.JobNo, gps:g}, null, null); });
+    paintJob();
+  });
+}
+
+function doArrive(){
+  getGPS(function(g){
+    act('arrive', {jobNo:S.job.JobNo, gps:g}, 'Pahunch gaye', function(){
+      S.job.Status = 'ARRIVED';
+      paintJob();
+    });
+  });
+}
+
+function doNotDone(){
+  var reasons = S.cfg.notDone || ['Customer nahi mila'];
+  var h = '<div class="card"><p class="name">Kaam kyun nahi hua?</p>'
+        + '<div class="chips" id="ndChips">';
+  reasons.forEach(function(r,i){
+    h += '<div class="chip" onclick="pickChip(\'ndChips\',this)" data-v="'+esc(r)+'">'+esc(r)+'</div>';
+  });
+  h += '</div><label>Aur kuch kehna hai?</label><textarea id="ndNote"></textarea>'
+     + '<button class="btn dan" onclick="sendNotDone()">Office ko bhejein</button>'
+     + '<button class="btn gho" onclick="paintJob()">Rehne dein</button></div>';
+  el('app').innerHTML = h;
+}
+
+function sendNotDone(){
+  var r = chipVal('ndChips');
+  if (!r){ toast('Karan chunein','err'); return; }
+  act('notdone', {jobNo:S.job.JobNo, reason:r, note:el('ndNote').value}, 'Office ko bhej diya', function(){
+    S.job.Status = 'NOT_AVAILABLE';
+    goBack();
+  });
+}
+
+/* ==========================================================
+   KAAM POORA - form
+   ========================================================== */
+function openWork(){
+  S.view = 'work';
+  S.photos = [];
+  S.sigData = null;
+  el('hdrTitle').textContent = 'Kaam poora';
+
+  var j = S.job;
+  var d = draftGet(j.JobNo);
+  var minP = S.cfg.minPhotos || 2;
+
+  var h = '<div class="card">'
+    + '<p class="name">'+esc(j.CustName)+'</p>'
+    + '<p class="sub">'+esc(j.RegNo)+' &middot; '+esc(j.Model||'')+'</p>'
+
+    + '<label>Odometer reading</label>'
+    + '<input id="wOdo" type="number" inputmode="numeric" placeholder="jaise 4280" value="'+(d.odo||'')+'">'
+    + (j.OdoPrev ? '<div class="hint">Pichli baar: '+num(j.OdoPrev)+' km</div>' : '')
+
+    + '<label>Kya kaam kiya</label>'
+    + '<textarea id="wWork" placeholder="Jaise: full service, oil badla, chain adjust, brake set">'+esc(d.work||'')+'</textarea>'
+
+    + '<label>Part / saman (marzi se)</label>'
+    + '<textarea id="wParts" placeholder="Kit se kya laga, ya bahar se kya chahiye" style="min-height:56px">'+esc(d.parts||'')+'</textarea>'
+
+    + '<label>Photo (kaam ke baad, kam se kam '+minP+')</label>'
+    + '<div class="phgrid" id="phGrid"></div>'
+    + '<input type="file" id="phFile" accept="image/*" capture="environment" style="display:none" onchange="onPhoto(event)">'
+
+    + '<label>Amount</label>'
+    + '<input id="wAmt" type="number" inputmode="decimal" placeholder="0" value="'+(d.amt||'')+'">'
+    + '<div class="hint">Free service hai to 0 rehne dein</div>'
+
+    + '<label>Bhugtan</label><div class="chips" id="pmChips">';
+  (S.cfg.payModes||['Cash','UPI','Pending']).forEach(function(p){
+    h += '<div class="chip'+(d.pm===p?' on':'')+'" onclick="pickChip(\'pmChips\',this)" data-v="'+esc(p)+'">'+esc(p)+'</div>';
+  });
+  h += '</div></div>';
+
+  el('app').innerHTML = h;
+  paintPhotos();
+  el('fixbar').style.display = 'block';
+  el('fixbar').innerHTML = '<button class="btn pri" onclick="toSign()">Aage badhein &mdash; signature</button>';
+
+  ['wOdo','wWork','wParts','wAmt'].forEach(function(id){
+    el(id).addEventListener('input', saveDraft);
+  });
+}
+
+function saveDraft(){
+  if (!S.job) return;
+  try {
+    localStorage.setItem(LS.draft + S.job.JobNo, JSON.stringify({
+      odo: val('wOdo'), work: val('wWork'), parts: val('wParts'),
+      amt: val('wAmt'), pm: chipVal('pmChips')
+    }));
+  } catch(e){}
+}
+function draftGet(jobNo){
+  try { return JSON.parse(localStorage.getItem(LS.draft+jobNo)) || {}; } catch(e){ return {}; }
+}
+function draftClear(jobNo){ try{ localStorage.removeItem(LS.draft+jobNo); }catch(e){} }
+
+/* ---------- Photo: browser mein hi compress ---------- */
+function addPhoto(){ el('phFile').click(); }
+
+function onPhoto(ev){
+  var f = ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  toast('Photo taiyar ho rahi hai...');
+  compress(f, S.cfg.maxW||1280, S.cfg.quality||0.7, function(b64, url){
+    S.photos.push({b64:b64, mime:'image/jpeg', url:url});
+    paintPhotos();
+    toast('Photo lag gayi','ok');
+  });
+}
+
+function compress(file, maxW, q, cb){
+  var r = new FileReader();
+  r.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.width, h = img.height;
+      if (w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      var url = c.toDataURL('image/jpeg', q);
+      cb(url.split(',')[1], url);
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function paintPhotos(){
+  var g = el('phGrid'); if (!g) return;
+  var h = '';
+  S.photos.forEach(function(p,i){
+    h += '<div class="ph"><img src="'+p.url+'"><button class="x" onclick="rmPhoto('+i+')">&times;</button></div>';
+  });
+  if (S.photos.length < 6) h += '<div class="phadd" onclick="addPhoto()"><b>+</b>Photo</div>';
+  g.innerHTML = h;
+}
+function rmPhoto(i){ S.photos.splice(i,1); paintPhotos(); }
+
+/* ==========================================================
+   SIGNATURE - poori screen, gap na aaye iska poora intezaam
+   ========================================================== */
+var sig = { ctx:null, drawing:false, last:null, empty:true, dpr:1 };
+
+function toSign(){
+  // Pehle validation
+  var odo = parseInt(val('wOdo'),10);
+  if (isNaN(odo) || odo<=0){ toast('Odometer reading bharein','err'); return; }
+  var prev = parseInt(S.job.OdoPrev,10);
+  if (!isNaN(prev) && prev>0 && odo<prev){ toast('Reading pichli baar ('+prev+') se kam hai','err'); return; }
+  if (!val('wWork').trim()){ toast('Kya kaam kiya likhein','err'); return; }
+  var minP = S.cfg.minPhotos || 2;
+  if (S.photos.length < minP){ toast(minP+' photo lena zaroori hai','err'); return; }
+  var amt = parseFloat(val('wAmt')||'0');
+  if (isNaN(amt) || amt<0){ toast('Amount sahi bharein','err'); return; }
+  if (!chipVal('pmChips')){ toast('Bhugtan ka tarika chunein','err'); return; }
+
+  el('sigAmt').innerHTML =
+      '<div class="bill" style="margin:0;background:transparent;padding:0">'
+    + '<div class="l"><span>'+esc(S.job.CustName)+'</span><span>'+esc(S.job.RegNo)+'</span></div>'
+    + '<div class="t"><span>Kul</span><span>&#8377; '+num(amt)+'</span></div>'
+    + '<div class="l"><span>Bhugtan</span><span>'+esc(chipVal('pmChips'))+'</span></div></div>';
+
+  el('sigTime').textContent = 'Sign karte hi samay apne aap lag jayega';
+  el('sigWrap').classList.add('on');
+  setTimeout(sigInit, 60);
+}
+
+function sigInit(){
+  var c = el('sigCanvas');
+  var box = c.parentNode.getBoundingClientRect();
+  sig.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width  = Math.round(box.width  * sig.dpr);
+  c.height = Math.round(box.height * sig.dpr);
+
+  var x = c.getContext('2d');
+  x.setTransform(sig.dpr, 0, 0, sig.dpr, 0, 0);
+  x.lineWidth = 2.6;
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  x.strokeStyle = '#0B5FB0';
+  sig.ctx = x; sig.empty = true; sig.last = null;
+
+  // Purane listener hata kar naye lagao
+  c.onpointerdown = sigDown;
+  c.onpointermove = sigMove;
+  c.onpointerup   = sigUp;
+  c.onpointercancel = sigUp;
+  c.onpointerleave  = sigUp;
+}
+
+function sigPt(e, c){
+  var r = c.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function sigDown(e){
+  e.preventDefault();
+  var c = el('sigCanvas');
+  try { c.setPointerCapture(e.pointerId); } catch(err){}
+  sig.drawing = true;
+  sig.last = sigPt(e, c);
+  // Ek chhota dot, taaki tap se bhi nishan bane
+  sig.ctx.beginPath();
+  sig.ctx.arc(sig.last.x, sig.last.y, 1.3, 0, Math.PI*2);
+  sig.ctx.fillStyle = '#0B5FB0';
+  sig.ctx.fill();
+  sig.empty = false;
+}
+
+function sigMove(e){
+  if (!sig.drawing) return;
+  e.preventDefault();
+  var c = el('sigCanvas');
+
+  // ASLI FIX: tez ungli chalne pe browser beech ke point chhupa leta hai.
+  // getCoalescedEvents se wo sab wapas mil jate hain, isliye line nahi tootti.
+  var pts = (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]);
+  if (!pts.length) pts = [e];
+
+  var x = sig.ctx;
+  x.beginPath();
+  x.moveTo(sig.last.x, sig.last.y);
+
+  for (var i=0; i<pts.length; i++){
+    var p = sigPt(pts[i], c);
+    // Do point ke beech seedhi line ki jagah halka curve - handwriting natural lagti hai
+    var mid = { x:(sig.last.x + p.x)/2, y:(sig.last.y + p.y)/2 };
+    x.quadraticCurveTo(sig.last.x, sig.last.y, mid.x, mid.y);
+    sig.last = p;
+  }
+  x.stroke();
+  sig.empty = false;
+}
+
+function sigUp(e){
+  if (!sig.drawing) return;
+  sig.drawing = false;
+  sig.last = null;
+  try { el('sigCanvas').releasePointerCapture(e.pointerId); } catch(err){}
+  if (!sig.empty) el('sigTime').textContent = 'Samay: ' + nowStr();
+}
+
+function sigClear(){
+  var c = el('sigCanvas');
+  sig.ctx.clearRect(0,0,c.width,c.height);
+  sig.empty = true;
+  el('sigTime').textContent = 'Sign karte hi samay apne aap lag jayega';
+}
+
+function sigCancel(){ el('sigWrap').classList.remove('on'); }
+
+function sigDone(){
+  if (sig.empty){ toast('Customer se sign karwayein','err'); return; }
+  var c = el('sigCanvas');
+
+  // Signature ke neeche samay aur amount chhap do - baad mein kaam aata hai
+  var x = sig.ctx;
+  x.font = '11px sans-serif';
+  x.fillStyle = '#8B94A0';
+  x.fillText(nowStr() + '   Rs ' + num(parseFloat(val('wAmt')||'0')) + '   ' + S.job.JobNo,
+             10, (c.height/sig.dpr) - 10);
+
+  S.sigData = c.toDataURL('image/png').split(',')[1];
+  S.sigTime = nowStr();
+  el('sigWrap').classList.remove('on');
+  submitWork();
+}
+
+/* ==========================================================
+   SUBMIT
+   ========================================================== */
+function submitWork(){
+  var payload = {
+    jobNo: S.job.JobNo,
+    odo: val('wOdo'),
+    workDone: val('wWork'),
+    partsNote: val('wParts'),
+    amount: val('wAmt') || '0',
+    payMode: chipVal('pmChips'),
+    who: S.mech.id,
+    photos: S.photos.map(function(p){ return p.b64; }),
+    sign: S.sigData
+  };
+
+  getGPS(function(g){
+    payload.gps = g;
+    if (!S.online){
+      queuePush({type:'complete', data:payload});
+      draftClear(S.job.JobNo);
+      S.job.Status = 'COMPLETED';
+      toast('Network nahi hai. Save kar liya, network aate hi chala jayega.','ok');
+      goBack();
+      return;
+    }
+    el('fixbar').innerHTML = '<button class="btn pri" disabled>Bhej rahe hain...</button>';
+    sendComplete(payload, function(res){
+      if (res && res.ok){
+        draftClear(payload.jobNo);
+        S.job.Status = 'COMPLETED';
+        toast('Kaam poora ho gaya','ok');
+        loadJobs();
+      } else {
+        el('fixbar').innerHTML = '<button class="btn pri" onclick="toSign()">Dobara bhejein</button>';
+        toast((res && res.msg) || 'Nahi ja paya','err');
+      }
+    });
+  });
+}
+
+/** Photo pehle, phir job complete */
+function sendComplete(p, done){
+  var ids = [];
+  var i = 0;
+  function nextPhoto(){
+    if (i >= p.photos.length){ sendSign(); return; }
+    google.script.run.withSuccessHandler(function(r){
+      if (r && r.ok) ids.push(r.fileId);
+      i++; nextPhoto();
+    }).withFailureHandler(function(){ i++; nextPhoto(); })
+      .apiSavePhoto(p.jobNo, 'after', p.photos[i], 'image/jpeg');
+  }
+  function sendSign(){
+    google.script.run.withSuccessHandler(function(r){
+      var sid = (r && r.ok) ? r.fileId : '';
+      google.script.run.withSuccessHandler(done).withFailureHandler(function(e){
+        done({ok:false, msg:String(e)});
+      }).apiCompleteJob({
+        jobNo:p.jobNo, odo:p.odo, workDone:p.workDone, partsNote:p.partsNote,
+        amount:p.amount, payMode:p.payMode, gps:p.gps,
+        signFileId:sid, photoCount:ids.length, who:p.who
+      });
+    }).withFailureHandler(function(e){ done({ok:false, msg:String(e)}); })
+      .apiSavePhoto(p.jobNo, 'sign', p.sign, 'image/png');
+  }
+  nextPhoto();
+}
+
+/* ==========================================================
+   AAJ KA HISAAB
+   ========================================================== */
+function openCash(){
+  S.view = 'cash';
+  el('btnBack').style.display = 'block';
+  el('hdrTitle').textContent = 'Aaj ka hisaab';
+  el('app').innerHTML = '<div class="spin"></div>';
+  el('fixbar').style.display = 'none';
+
+  google.script.run.withSuccessHandler(function(s){
+    var h = '<div class="card"><p class="name">'+esc(S.dateLabel||s.date)+'</p>'
+      + '<div class="two" style="margin-top:11px">'
+      + '<div class="stat"><div class="k">Job poore</div><div class="v">'+s.jobs+'</div></div>'
+      + '<div class="stat"><div class="k">Kul</div><div class="v">&#8377; '+num(s.cash+s.upi)+'</div></div>'
+      + '</div>'
+      + '<div class="bill">'
+      + '<div class="l"><span>Cash</span><span>&#8377; '+num(s.cash)+'</span></div>'
+      + '<div class="l"><span>UPI</span><span>&#8377; '+num(s.upi)+'</span></div>'
+      + (s.pending ? '<div class="l"><span>Baaki</span><span>&#8377; '+num(s.pending)+'</span></div>' : '')
+      + '<div class="t"><span>Jama karna hai</span><span>&#8377; '+num(s.cash)+'</span></div></div>'
+      + '<label>Note (marzi se)</label><input id="cNote" placeholder="">'
+      + '<button class="btn pri" onclick="submitCash()">Hisaab jama karein</button></div>';
+    el('app').innerHTML = h;
+  }).withFailureHandler(fail).apiDayCash(S.mech.id, null);
+}
+
+function submitCash(){
+  google.script.run.withSuccessHandler(function(r){
+    toast(r.msg, r.ok ? 'ok' : 'err');
+    if (r.ok) goBack();
+  }).withFailureHandler(fail).apiSubmitCash(S.mech.id, null, val('cNote'));
+}
+
+/* ==========================================================
+   OFFLINE QUEUE
+   ========================================================== */
+function queueGet(){
+  try { return JSON.parse(localStorage.getItem(LS.queue)) || []; } catch(e){ return []; }
+}
+function queueSet(q){
+  try { localStorage.setItem(LS.queue, JSON.stringify(q)); }
+  catch(e){ toast('Phone ki memory bhar gayi. Network aate hi sync karein.','err'); }
+}
+function queuePush(item){ var q = queueGet(); q.push(item); queueSet(q); paintNet(); }
+
+function act(type, data, okMsg, after){
+  if (!S.online){
+    queuePush({type:type, data:data});
+    if (okMsg) toast(okMsg + ' (network aate hi bhej denge)','ok');
+    if (after) after();
+    return;
+  }
+  var fn = {confirm:'apiConfirmJob', depart:'apiDepart', arrive:'apiArrive', notdone:'apiNotDone'}[type];
+  var runner = google.script.run.withSuccessHandler(function(r){
+    if (r && r.ok){ if (okMsg) toast(okMsg,'ok'); if (after) after(); }
+    else { toast((r && r.msg) || 'Nahi ho paya','err'); }
+  }).withFailureHandler(function(){
+    queuePush({type:type, data:data});
+    if (okMsg) toast(okMsg + ' (baad mein bhejenge)','ok');
+    if (after) after();
+  });
+
+  if (type==='confirm') runner.apiConfirmJob(data.jobNo, data.note, S.mech.id);
+  else if (type==='depart') runner.apiDepart(data.jobNo, data.gps, S.mech.id);
+  else if (type==='arrive') runner.apiArrive(data.jobNo, data.gps, S.mech.id);
+  else if (type==='notdone') runner.apiNotDone(data.jobNo, data.reason, data.note, S.mech.id);
+}
+
+function flushQueue(loud){
+  var q = queueGet();
+  if (!q.length || S.syncing || !S.online){ if (loud && !q.length) toast('Sab sync hai','ok'); return; }
+  S.syncing = true; paintNet();
+
+  var i = 0;
+  function step(){
+    if (i >= q.length){
+      queueSet([]); S.syncing = false; paintNet();
+      if (loud) toast('Sab bhej diya','ok');
+      loadJobs();
+      return;
+    }
+    var it = q[i];
+    var done = function(){ i++; step(); };
+    var keep = function(){ S.syncing = false; queueSet(q.slice(i)); paintNet(); };
+
+    if (it.type === 'complete'){
+      sendComplete(it.data, function(){ draftClear(it.data.jobNo); done(); });
+    } else {
+      var r = google.script.run.withSuccessHandler(done).withFailureHandler(keep);
+      var d = it.data;
+      if (it.type==='confirm') r.apiConfirmJob(d.jobNo, d.note, S.mech.id);
+      else if (it.type==='depart') r.apiDepart(d.jobNo, d.gps, S.mech.id);
+      else if (it.type==='arrive') r.apiArrive(d.jobNo, d.gps, S.mech.id);
+      else if (it.type==='notdone') r.apiNotDone(d.jobNo, d.reason, d.note, S.mech.id);
+      else done();
+    }
+  }
+  step();
+}
+
+function paintNet(){
+  var b = el('netbar');
+  var n = queueGet().length;
+  b.className = 'netbar';
+  if (!S.online){ b.className = 'netbar off'; b.textContent = 'Network nahi hai. Kaam chalta rahega, baad mein apne aap chala jayega.'; }
+  else if (S.syncing){ b.className = 'netbar sync'; b.textContent = 'Bheja ja raha hai...'; }
+  else if (n){ b.className = 'netbar sync'; b.textContent = n + ' cheez bhejna baaki hai'; }
+}
+
+/* ==========================================================
+   HELPERS
+   ========================================================== */
+function el(id){ return document.getElementById(id); }
+function val(id){ var e = el(id); return e ? String(e.value||'') : ''; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(n){ n = parseFloat(n)||0; return n.toLocaleString('en-IN'); }
+
+function nowStr(){
+  var d = new Date();
+  var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var h = d.getHours(), ap = h>=12?'PM':'AM'; h = h%12||12;
+  return ('0'+d.getDate()).slice(-2)+' '+mo[d.getMonth()]+' '+d.getFullYear()
+       + ', ' + h + ':' + ('0'+d.getMinutes()).slice(-2) + ' ' + ap;
+}
+
+function pill(st){
+  var m = {BOOKED:['p-book','Nayi'], CONFIRMED:['p-conf','Confirm'], ENROUTE:['p-road','Raste mein'],
+           ARRIVED:['p-arr','Pahunche'], COMPLETED:['p-done','Poora'], VERIFIED:['p-ver','Verify'],
+           NOT_AVAILABLE:['p-miss','Nahi hua'], RESCHEDULED:['p-book','Aage badha'],
+           CANCELLED:['p-miss','Cancel'], VOID:['p-miss','Void']};
+  var x = m[st] || ['p-book', st];
+  return '<span class="pill '+x[0]+'">'+esc(x[1])+'</span>';
+}
+
+function pickChip(wrapId, node){
+  var w = el(wrapId);
+  Array.prototype.forEach.call(w.children, function(c){ c.classList.remove('on'); });
+  node.classList.add('on');
+  saveDraft();
+}
+function chipVal(wrapId){
+  var w = el(wrapId); if (!w) return '';
+  var on = w.querySelector('.chip.on');
+  return on ? on.getAttribute('data-v') : '';
+}
+
+function getGPS(cb){
+  if (!navigator.geolocation){ cb(''); return; }
+  var done = false;
+  var t = setTimeout(function(){ if(!done){ done=true; cb(''); } }, 6000);
+  navigator.geolocation.getCurrentPosition(function(p){
+    if (done) return; done = true; clearTimeout(t);
+    cb(p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6));
+  }, function(){ if(!done){ done=true; clearTimeout(t); cb(''); } },
+  {enableHighAccuracy:true, timeout:5500, maximumAge:30000});
+}
+
+var toastT = null;
+function toast(msg, kind){
+  var t = el('toast');
+  t.textContent = msg;
+  t.className = 'toast on' + (kind ? ' '+kind : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.className = 'toast'; }, 3200);
+}
+
+function fail(e){ toast('Kuch gadbad hui. Dobara koshish karein.','err'); }
+function fatal(e){
+  var msg=(e&&e.message)?e.message:String(e);
+  el('app').innerHTML='<div class="card"><p class="name" style="color:#E4002B">Load nahi hua</p>'
+    +'<p class="sub" style="margin-top:8px">Server ne ye bataya:</p>'
+    +'<div class="card" style="background:#FDECEC;color:#8C1D1D;white-space:pre-wrap;margin-top:8px">'+esc(msg)+'</div>'
+    +'<button class="btn pri" onclick="boot()">Dobara koshish karein</button>'
+    +'<p class="hint" style="margin-top:10px">Yahi message mujhe bhej do.</p></div>';
+}
+
+function goBack(){
+  if (S.view === 'work' || S.view === 'cash'){ S.view='job'; el('hdrTitle').textContent = S.job ? S.job.JobNo : ''; el('fixbar').style.display='none'; if(S.job) paintJob(); else loadJobs(); }
+  else loadJobs();
+}
+</script>
+</body>
+</html>

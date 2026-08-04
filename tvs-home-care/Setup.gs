@@ -244,6 +244,7 @@ function onOpen() {
     .addItem('Is mahine ki Jobs sheet', 'makeThisMonthSheet')
     .addItem('Agle mahine ki Jobs sheet', 'makeNextMonthSheet')
     .addItem('SlotTime repair', 'repairSlotTimes')
+    .addItem('Daybook staff → Mechanics', 'hcMirrorStaffToMechanics')
     .addItem('Health check', 'healthCheck')
     .addToUi();
 }

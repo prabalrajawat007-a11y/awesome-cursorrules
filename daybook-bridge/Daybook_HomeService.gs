@@ -224,17 +224,7 @@ function hsLog_(who, action, jobNo, detail) {
    ============================================================ */
 
 function hsForm() {
-  var mechs = [];
-  try {
-    var msh = hsSS_().getSheetByName('_Mechanics');
-    if (msh && msh.getLastRow() > 1) {
-      msh.getRange(2, 1, msh.getLastRow() - 1, 4).getValues().forEach(function (r) {
-        if (r[0] && String(r[3]).toUpperCase() !== 'NO')
-          mechs.push({ id: String(r[0]), name: String(r[1]), phone: String(r[2] || '') });
-      });
-    }
-  } catch (e) {}
-
+  var mechs = hsMechanicsForForm_();
   var areas = [];
   try {
     var ash = hsSS_().getSheetByName('_Areas');
@@ -262,6 +252,77 @@ function hsForm() {
     areas: areas,
     today: hsYmd_(new Date())
   };
+}
+
+/** Home Care _Mechanics + Daybook _Staff (Sameer wagaira assign ke liye) */
+function hsMechanicsForForm_() {
+  var byKey = {};
+  function add(id, name, phone) {
+    id = String(id || '').trim();
+    name = String(name || '').trim();
+    if (!id && !name) return;
+    if (!id) id = name.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 12) || ('M' + String(Date.now()).slice(-4));
+    var k = id.toUpperCase();
+    var nk = 'N:' + name.toUpperCase();
+    if (name && byKey[nk]) return; // same name already
+    if (byKey[k]) return;
+    var row = { id: id, name: name || id, phone: String(phone || '') };
+    byKey[k] = row;
+    if (name) byKey[nk] = row;
+  }
+  try {
+    var msh = hsSS_().getSheetByName('_Mechanics');
+    if (msh && msh.getLastRow() > 1) {
+      msh.getRange(2, 1, msh.getLastRow() - 1, 4).getValues().forEach(function (r) {
+        if (r[0] && String(r[3]).toUpperCase() !== 'NO') add(r[0], r[1], r[2]);
+      });
+    }
+  } catch (e) {}
+  try {
+    // Daybook project apni sheet — web app mein openById of own file OK
+    var db = SpreadsheetApp.openById('10Qq8eCY1KXgf7qM4ngfopRDgJGuWWK8WFSOaJch9sEE');
+    var sh = db.getSheetByName('_Staff') || db.getSheetByName('Staff');
+    if (sh && sh.getLastRow() > 1) {
+      var hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) {
+        return String(h || '').trim().toLowerCase();
+      });
+      function idx() {
+        for (var a = 0; a < arguments.length; a++) {
+          var i = hdr.indexOf(arguments[a]);
+          if (i >= 0) return i;
+        }
+        return -1;
+      }
+      var iId = idx('id', 'staffid', 'mechid', 'code');
+      var iName = idx('name', 'staff', 'mechanic');
+      var iPhone = idx('phone', 'mobile', 'whatsapp');
+      var iActive = idx('active', 'status', 'enabled');
+      var iRole = idx('role', 'type', 'dept');
+      sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
+        var name = iName >= 0 ? String(r[iName] || '').trim() : '';
+        if (!name) return;
+        var active = iActive < 0 ? 'YES' : String(r[iActive] || 'YES');
+        if (String(active).toUpperCase() === 'NO' || String(active).toUpperCase() === 'FALSE') return;
+        if (iRole >= 0) {
+          var role = String(r[iRole] || '').toUpperCase();
+          if (role.indexOf('ACC') > -1 || role.indexOf('ADMIN') > -1 || role.indexOf('TELE') > -1) return;
+        }
+        var id = iId >= 0 && r[iId] ? String(r[iId]) : name.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 12);
+        add(id, name, iPhone >= 0 ? r[iPhone] : '');
+      });
+    }
+  } catch (e2) {}
+
+  var out = [];
+  var seen = {};
+  Object.keys(byKey).forEach(function (k) {
+    if (k.indexOf('N:') === 0) return;
+    var m = byKey[k];
+    if (seen[m.id]) return;
+    seen[m.id] = true;
+    out.push(m);
+  });
+  return out;
 }
 
 function hsSlotStatus(dateStr) {
@@ -494,25 +555,47 @@ function hsMsg_(jobNo, p) {
 }
 
 /**
- * Daybook se aaya mechanic ID Home Care _Mechanics mein hona chahiye.
- * Daybook _Staff IDs (jaise S260804…) reject → blank → Home Care pe sabko dikhe.
+ * Prefer Home Care MechId. Daybook staff id/name → map by name.
+ * Agar sirf Daybook staff mile to NAME store karo taaki Home Care picker name-match kare.
  */
 function hsResolveMech_(raw) {
   var want = String(raw || '').trim();
   if (!want) return '';
+  var nameFromStaff = '';
   try {
-    var msh = hsSS_().getSheetByName('_Mechanics');
-    if (!msh || msh.getLastRow() < 2) return '';
-    var rows = msh.getRange(2, 1, msh.getLastRow() - 1, 4).getValues();
-    for (var i = 0; i < rows.length; i++) {
-      if (!rows[i][0] || String(rows[i][3]).toUpperCase() === 'NO') continue;
-      var id = String(rows[i][0]).trim();
-      var name = String(rows[i][1] || '').trim();
-      if (id === want || id.toUpperCase() === want.toUpperCase()) return id;
-      if (name && name.toUpperCase() === want.toUpperCase()) return id;
+    var list = hsMechanicsForForm_();
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (String(m.id) === want || String(m.id).toUpperCase() === want.toUpperCase()) {
+        // Prefer HC sheet id if same name exists there
+        nameFromStaff = m.name;
+        break;
+      }
+      if (String(m.name || '').toUpperCase() === want.toUpperCase()) {
+        nameFromStaff = m.name;
+        break;
+      }
     }
   } catch (e) {}
-  return ''; // unknown → blank → Home Care job board pe dikhegi
+
+  try {
+    var msh = hsSS_().getSheetByName('_Mechanics');
+    if (msh && msh.getLastRow() > 1) {
+      var rows = msh.getRange(2, 1, msh.getLastRow() - 1, 4).getValues();
+      for (var j = 0; j < rows.length; j++) {
+        if (!rows[j][0] || String(rows[j][3]).toUpperCase() === 'NO') continue;
+        var id = String(rows[j][0]).trim();
+        var name = String(rows[j][1] || '').trim();
+        if (id === want || id.toUpperCase() === want.toUpperCase()) return id;
+        if (name && name.toUpperCase() === want.toUpperCase()) return id;
+        if (nameFromStaff && name && name.toUpperCase() === nameFromStaff.toUpperCase()) return id;
+      }
+    }
+  } catch (e2) {}
+
+  // HC mein nahi — name store (Sameer picker pe name match)
+  if (nameFromStaff) return nameFromStaff;
+  return want;
 }
 
 /* ============================================================

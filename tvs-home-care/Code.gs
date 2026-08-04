@@ -299,7 +299,8 @@ function apiCreateBooking(p) {
     var jobNo = nextJobNo_(slotDate);
     var phone = normPhone_(p.phone);
     var reg = normReg_(p.regNo);
-    var mech = p.mechanic || defaultMechanic_() || '';
+    var mech = resolveMechanicId_(p.mechanic || p.mechId || '');
+    if (!mech) mech = defaultMechanic_() || '';
     var odoPrev = lastOdoFor_(reg);
 
     var width = Math.max(sh.getLastColumn(), (typeof JOB_COLS !== 'undefined' ? JOB_COLS.length : 0));
@@ -345,6 +346,7 @@ function apiCreateBooking(p) {
       ok: true,
       jobNo: jobNo,
       waLink: wa,
+      waMessage: msg,
       msg: 'Booking ho gayi: ' + jobNo
     };
   });
@@ -432,7 +434,7 @@ function apiSlotStatus(dateStr) {
    MECHANIC JOB BOARD
    ============================================================ */
 
-function apiMechanicJobs(mechId, dateStr) {
+function apiMechanicJobs(mechId, dateStr, mechName) {
   var d = dateStr ? new Date(dateStr + 'T00:00:00+05:30') : new Date();
   var key = ymd_(d);
   var sh = ss_().getSheetByName(jobSheetName_(d));
@@ -446,7 +448,8 @@ function apiMechanicJobs(mechId, dateStr) {
       // Daybook bookings kabhi SlotDate string / timezone se hide ho jaate the
       if (slotDateKey_(o.SlotDate) !== key) return;
       if (['CANCELLED', 'VOID', 'RESCHEDULED'].indexOf(String(o.Status)) > -1) return;
-      if (!mechMatch_(o.Mechanic, mechId)) return;
+      // id YA name se match (Sameer name vs SAMEER id)
+      if (!mechMatch_(o.Mechanic, mechId) && !mechMatch_(o.Mechanic, mechName)) return;
       out.push(slimJob_(o));
     });
     out.sort(function (a, b) { return order.indexOf(a.SlotTime) - order.indexOf(b.SlotTime); });
@@ -747,26 +750,32 @@ function hcPendingVerify() {
         CompletedOn: o.CompletedOn ? stamp_(o.CompletedOn) : '',
         ServiceType: o.ServiceType,
         Complaint: o.Complaint,
-        CashId: o.CashId || ''
+        CashId: o.CashId || '',
+        DMSJobCard: o.DMSJobCard || ''
       });
     });
   });
   out.sort(function (a, b) { return String(a.JobNo) < String(b.JobNo) ? 1 : -1; });
-  return { jobs: out };
+  // Admin.html: list.length / list.forEach — raw ARRAY chahiye (object → spinner forever)
+  return out;
 }
 
-function hcMarkVerified(jobNo, byWhom) {
+function hcMarkVerified(jobNo, daybookRefOrBy, byWhom) {
   return withLock_(function () {
     var loc = findJob_(jobNo);
     if (!loc) return { ok: false, msg: 'Job nahi mili.' };
     if (String(loc.obj.Status) !== 'COMPLETED')
       return { ok: false, msg: 'Verify sirf COMPLETED pe. Ab: ' + loc.obj.Status };
-    setCells_(loc, {
+    var by = byWhom || daybookRefOrBy || Session.getActiveUser().getEmail() || 'admin';
+    var patch = {
       Status: 'VERIFIED',
       VerifiedOn: now_(),
-      VerifiedBy: byWhom || Session.getActiveUser().getEmail() || 'admin'
-    });
-    audit_('VERIFY', jobNo, byWhom || '');
+      VerifiedBy: String(by)
+    };
+    // 2nd arg Daybook ref ho to CashId mein
+    if (byWhom && daybookRefOrBy) patch.CashId = String(daybookRefOrBy);
+    setCells_(loc, patch);
+    audit_('VERIFY', jobNo, by);
     return { ok: true, msg: 'Verified', job: slimJob_(getJobObj_(loc)) };
   });
 }
@@ -788,28 +797,35 @@ function apiAreaReport(fromStr, toStr) {
     var cm = colMap_(sh);
     sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
       var o = rowToObj_(r, cm);
-      if (!(o.SlotDate instanceof Date)) return;
-      if (o.SlotDate < from || o.SlotDate > to) return;
+      if (slotDateKey_(o.SlotDate) === '') return;
+      var sd = o.SlotDate instanceof Date ? o.SlotDate : new Date(slotDateKey_(o.SlotDate) + 'T12:00:00+05:30');
+      if (sd < from || sd > to) return;
       if (['CANCELLED', 'VOID'].indexOf(String(o.Status)) > -1) return;
       var a = String(o.Area || '—');
-      if (!byArea[a]) byArea[a] = { area: a, total: 0, completed: 0, amount: 0 };
+      if (!byArea[a]) byArea[a] = { area: a, total: 0, done: 0, missed: 0, amount: 0 };
       byArea[a].total++;
       if (String(o.Status) === 'COMPLETED' || String(o.Status) === 'VERIFIED') {
-        byArea[a].completed++;
+        byArea[a].done++;
         byArea[a].amount += Number(o.Amount) || 0;
+      } else if (String(o.Status) === 'NOT_AVAILABLE') {
+        byArea[a].missed++;
       }
     });
   });
-  return {
-    from: ymd_(from), to: ymd_(to),
-    rows: Object.keys(byArea).map(function (k) { return byArea[k]; })
-  };
+  // Admin.html expects ARRAY with .done / .avgAmount
+  return Object.keys(byArea).map(function (k) {
+    var r = byArea[k];
+    r.avgAmount = r.done ? Math.round(r.amount / r.done) : 0;
+    r.avgMins = '';
+    return r;
+  }).sort(function (a, b) { return b.total - a.total; });
 }
 
 function apiChangeReport(fromStr, toStr) {
   var from = fromStr ? new Date(fromStr + 'T00:00:00+05:30') : new Date();
   var to = toStr ? new Date(toStr + 'T23:59:59+05:30') : new Date();
-  var out = [];
+  var cancel = 0, resch = 0;
+  var byWhoMap = {}, reasons = {};
   var ss = ss_();
   ss.getSheets().forEach(function (sh) {
     if (!/^Jobs \d{4}-\d{2}$/.test(sh.getName())) return;
@@ -821,18 +837,24 @@ function apiChangeReport(fromStr, toStr) {
       if (['CANCELLED', 'VOID', 'RESCHEDULED', 'NOT_AVAILABLE'].indexOf(st) < 0) return;
       var sd = o.SlotDate instanceof Date ? o.SlotDate : null;
       if (sd && (sd < from || sd > to)) return;
-      out.push({
-        JobNo: o.JobNo, Status: st,
-        CustName: o.CustName, Phone: o.Phone, Area: o.Area,
-        SlotDate: sd ? ymd_(sd) : '',
-        SlotTime: slotTimeStr_(o.SlotTime),
-        Reason: o.CancelReason || o.NotDoneReason || o.ChangeReason || '',
-        Mechanic: o.Mechanic || '',
-        RescheduledTo: o.RescheduledTo || ''
-      });
+      if (st === 'CANCELLED' || st === 'VOID') cancel++;
+      if (st === 'RESCHEDULED') resch++;
+      var who = String(o.ChangedBy || o.BookedBy || '—');
+      if (!byWhoMap[who]) byWhoMap[who] = { who: who, total: 0, late: 0 };
+      byWhoMap[who].total++;
+      if (o.LateChange && String(o.LateChange).toUpperCase() !== 'NO' && String(o.LateChange) !== '')
+        byWhoMap[who].late++;
+      var reason = String(o.CancelReason || o.ChangeReason || o.NotDoneReason || '').trim() || '—';
+      reasons[reason] = (reasons[reason] || 0) + 1;
     });
   });
-  return { from: ymd_(from), to: ymd_(to), rows: out };
+  // Admin.html expects { cancel, resch, byWho, reasons }
+  return {
+    cancel: cancel,
+    resch: resch,
+    byWho: Object.keys(byWhoMap).map(function (k) { return byWhoMap[k]; }),
+    reasons: reasons
+  };
 }
 
 function apiVerifyPin(pin) {
@@ -865,19 +887,20 @@ function apiBookingForm() {
     areas: activeAreas_(),
     mechanics: activeMechanics_(),
     dates: dates,
+    leadDays: lead,
     maxDay: getCfgNum_('MaxJobsPerDay', 4),
     slotCap: getCfgNum_('SlotCapacity', 1)
   };
 }
 
-/** _Areas: Area | Active | Sort | Note */
+/** _Areas: Area | Active | Sort | Note — Admin expects STRING list (not objects) */
 function activeAreas_() {
   var sh = ss_().getSheetByName('_Areas');
   if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
     .filter(function (r) { return r[0] && String(r[1]).toUpperCase() !== 'NO'; })
     .sort(function (a, b) { return (Number(a[2]) || 0) - (Number(b[2]) || 0); })
-    .map(function (r) { return { id: String(r[0]), name: String(r[0]) }; });
+    .map(function (r) { return String(r[0]).trim(); });
 }
 
 /** Local _Mechanics — defined in Mechanics_FromDaybook.gs (Bug B fix). Runtime wahi use hota hai. */
@@ -887,9 +910,22 @@ function defaultMechanic_() {
   return list.length ? list[0].id : '';
 }
 
+/** Admin/Daybook se aaya mechanic id YA name → local MechId */
+function resolveMechanicId_(raw) {
+  var want = String(raw || '').trim();
+  if (!want) return '';
+  var list = activeMechanics_();
+  for (var i = 0; i < list.length; i++) {
+    var m = list[i];
+    if (String(m.id) === want || String(m.id).toUpperCase() === want.toUpperCase()) return String(m.id);
+    if (String(m.name || '').toUpperCase() === want.toUpperCase()) return String(m.id);
+  }
+  return want; // unknown — store as-is (mechMatch_ stale → show all / name match)
+}
+
 function apiLookupPhone(phone) {
   var want = normPhone_(phone);
-  if (want.length !== 10) return { ok: false, msg: 'Phone galat', hits: [] };
+  if (want.length !== 10) return null;
   var hits = [];
   var ss = ss_();
   ss.getSheets().forEach(function (sh) {
@@ -899,17 +935,29 @@ function apiLookupPhone(phone) {
     sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
       var o = rowToObj_(r, cm);
       if (normPhone_(o.Phone) !== want) return;
-      hits.push({
-        JobNo: o.JobNo, CustName: o.CustName, Phone: o.Phone,
-        RegNo: o.RegNo, Model: o.Model, Area: o.Area,
-        HouseNo: o.HouseNo, Landmark: o.Landmark,
-        Status: o.Status, SlotDate: o.SlotDate instanceof Date ? ymd_(o.SlotDate) : ''
-      });
+      hits.push(o);
     });
   });
+  if (!hits.length) return null;
+  // newest JobNo pehle
   hits.sort(function (a, b) { return String(a.JobNo) < String(b.JobNo) ? 1 : -1; });
-  var last = hits[0] || null;
-  return { ok: true, hits: hits.slice(0, 20), last: last };
+  var o = hits[0];
+  // Admin.html expects flat camelCase fields
+  return {
+    custName: o.CustName || '',
+    regNo: o.RegNo || '',
+    model: o.Model || '',
+    houseNo: o.HouseNo || '',
+    area: o.Area || '',
+    landmark: o.Landmark || '',
+    mapLink: o.MapLink || '',
+    siteContact: o.SiteContact || '',
+    siteNote: o.SiteNote || '',
+    placeType: o.PlaceType || '',
+    lastVisit: o.SlotDate instanceof Date ? ymd_(o.SlotDate) : '',
+    lastOdo: o.OdoReading || o.OdoPrev || '',
+    lastJob: o.JobNo || ''
+  };
 }
 
 function lastOdoFor_(regNo) {
