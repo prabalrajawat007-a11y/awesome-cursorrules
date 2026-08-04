@@ -37,3 +37,10 @@ Fixes in this pack:
 - WhatsApp waMessage
 - Verify tab (array return — spinner fix)
 - Admin new booking → mechanic app (date + match)
+
+
+MECHANIC UI + ODO + PHOTOS (latest):
+  Paste Mechanic.html + Code.gs + Setup.gs
+  Run setMinPhotosZero() once (photos optional)
+  Deploy New version
+  Odo now sends as odoReading; signature smoother; TVS premium UI

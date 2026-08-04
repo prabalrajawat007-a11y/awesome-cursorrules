@@ -462,7 +462,7 @@ function apiMechanicJobs(mechId, dateStr, mechName) {
     cfg: {
       payModes: getCfgList_('PayModes'),
       notDone: getCfgList_('NotDoneReasons'),
-      minPhotos: getCfgNum_('MinAfterPhotos', 2),
+      minPhotos: getCfgNum_('MinAfterPhotos', 0),
       maxW: getCfgNum_('PhotoMaxWidth', 1280),
       quality: getCfgNum_('PhotoQuality', 0.7),
       odoJump: getCfgNum_('OdoJumpAlert', 3000),
@@ -547,12 +547,12 @@ function apiCompleteJob(p) {
     var modes = getCfgList_('PayModes');
     if (modes.indexOf(pay) < 0) return { ok: false, msg: 'Pay mode galat.' };
 
-    var odo = Number(p.odoReading);
+    var odo = Number(p.odoReading != null && p.odoReading !== '' ? p.odoReading : p.odo);
     if (isNaN(odo) || odo < 0) return { ok: false, msg: 'Odo reading galat.' };
 
-    var minPhotos = getCfgNum_('MinAfterPhotos', 2);
+    var minPhotos = getCfgNum_('MinAfterPhotos', 0);
     var photoCount = Number(p.photoCount || 0);
-    if (photoCount < minPhotos)
+    if (minPhotos > 0 && photoCount < minPhotos)
       return { ok: false, msg: 'Kam se kam ' + minPhotos + ' after photos chahiye.' };
 
     var cashId = '';
@@ -562,9 +562,15 @@ function apiCompleteJob(p) {
         amount: amount,
         payMode: pay,
         upiRef: p.upiRef || '',
-        note: p.mechNote || ''
+        note: p.mechNote || p.workDone || ''
       });
     }
+
+    var noteBits = [];
+    if (p.workDone) noteBits.push(String(p.workDone));
+    if (p.partsNote) noteBits.push('Parts: ' + String(p.partsNote));
+    if (p.mechNote) noteBits.push(String(p.mechNote));
+    var mechNote = noteBits.join(' | ') || String(loc.obj.MechNote || '');
 
     setCells_(loc, {
       Status: 'COMPLETED',
@@ -572,10 +578,10 @@ function apiCompleteJob(p) {
       Amount: amount,
       PayMode: pay,
       OdoReading: odo,
-      MechNote: String(p.mechNote || loc.obj.MechNote || ''),
+      MechNote: mechNote,
       CashId: cashId || loc.obj.CashId || ''
     });
-    audit_('COMPLETE', p.jobNo, amount + ' ' + pay);
+    audit_('COMPLETE', p.jobNo, amount + ' ' + pay + ' odo=' + odo);
     return { ok: true, msg: 'Job complete', job: slimJob_(getJobObj_(loc)), cashId: cashId };
   });
 }

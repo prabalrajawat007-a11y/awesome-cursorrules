@@ -55,7 +55,7 @@ var CONFIG_DEFAULTS = [
   ['SlotCapacity', '1'],
   ['MaxJobsPerDay', '4'],
   ['BookingLeadDays', '7'],
-  ['MinAfterPhotos', '2'],
+  ['MinAfterPhotos', '0'],
   ['PhotoMaxWidth', '1280'],
   ['PhotoQuality', '0.7'],
   ['OdoJumpAlert', '3000'],
@@ -245,6 +245,7 @@ function onOpen() {
     .addItem('Agle mahine ki Jobs sheet', 'makeNextMonthSheet')
     .addItem('SlotTime repair', 'repairSlotTimes')
     .addItem('Daybook staff → Mechanics', 'hcMirrorStaffToMechanics')
+    .addItem('Photos optional (Min=0)', 'setMinPhotosZero')
     .addItem('Health check', 'healthCheck')
     .addToUi();
 }
@@ -333,4 +334,22 @@ function getCfgList_(key) {
     .split(',')
     .map(function (s) { return s.trim(); })
     .filter(function (s) { return s; });
+}
+
+
+/** Photos optional — _Config MinAfterPhotos = 0 */
+function setMinPhotosZero() {
+  var sh = ss_().getSheetByName('_Config');
+  if (!sh) return 'no _Config';
+  var vals = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]) === 'MinAfterPhotos') {
+      sh.getRange(i + 2, 2).setValue('0');
+      if (typeof _cfgCache !== 'undefined') _cfgCache = null;
+      return 'MinAfterPhotos=0';
+    }
+  }
+  sh.appendRow(['MinAfterPhotos', '0', 'After photos required (0 = optional)']);
+  if (typeof _cfgCache !== 'undefined') _cfgCache = null;
+  return 'MinAfterPhotos added = 0';
 }
