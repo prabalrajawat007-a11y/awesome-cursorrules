@@ -6,6 +6,8 @@
  *
  * OPEN #1: mechMatch_ — blank/stale Mechanic ID wale jobs chhupte nahi
  * OPEN #2: SlotTime hamesha plain text (@) — Sheets "10-12" ko date nahi banayegi
+ *
+ * Config helpers (getCfg_ / getCfgList_ / getCfgNum_) + jobSheetName_ → Setup.gs
  */
 
 var TZ = 'Asia/Kolkata';
@@ -36,21 +38,13 @@ function ss_() {
   return SpreadsheetApp.openById('1SuhZclkLi-HZO3rvjvKhyeC5_v8dU8G5ynuKdt98FVc');
 }
 
-function jobSheetName_(dateObj) {
-  var d = dateObj instanceof Date ? dateObj : new Date(dateObj);
-  return 'Jobs ' + Utilities.formatDate(d, TZ, 'yyyy-MM');
-}
-
 /** Jobs sheet lao; nahi hai to Setup.ensureJobSheet_ se banao */
 function jobSheet_(dateObj) {
-  var name = jobSheetName_(dateObj);
   var ss = ss_();
-  var sh = ss.getSheetByName(name);
-  if (!sh && typeof ensureJobSheet_ === 'function') {
-    var res = ensureJobSheet_(dateObj instanceof Date ? dateObj : new Date(dateObj));
-    sh = (res && res.sheet) ? res.sheet : ss.getSheetByName(name);
-  }
-  if (!sh) throw new Error('Jobs sheet nahi mili: ' + name);
+  var d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+  if (typeof ensureJobSheet_ === 'function') ensureJobSheet_(ss, d);
+  var sh = ss.getSheetByName(jobSheetName_(d));
+  if (!sh) throw new Error('Jobs sheet nahi mili: ' + jobSheetName_(d));
   return sh;
 }
 
@@ -226,11 +220,18 @@ function repairSlotTimes() {
    AUDIT / LOCK / JOB NO
    ============================================================ */
 
+/** _Log: On | Who | Action | JobNo | Detail */
 function audit_(action, jobNo, detail) {
   try {
     var sh = ss_().getSheetByName('_Log');
     if (!sh) return;
-    sh.appendRow([now_(), action || '', jobNo || '', detail || '', Session.getActiveUser().getEmail() || '']);
+    sh.appendRow([
+      now_(),
+      Session.getActiveUser().getEmail() || 'portal',
+      action || '',
+      jobNo || '',
+      detail || ''
+    ]);
   } catch (e) {}
 }
 
@@ -291,7 +292,7 @@ function apiCreateBooking(p) {
     var mech = p.mechanic || defaultMechanic_() || '';
     var odoPrev = lastOdoFor_(reg);
 
-    var width = sh.getLastColumn();
+    var width = Math.max(sh.getLastColumn(), (typeof JOB_COLS !== 'undefined' ? JOB_COLS.length : 0));
     var row = [];
     for (var i = 0; i < width; i++) row.push('');
 
@@ -302,6 +303,7 @@ function apiCreateBooking(p) {
     put('JobNo', jobNo);
     put('BookedOn', now_());
     put('BookedBy', p.bookedBy || Session.getActiveUser().getEmail() || 'portal');
+    put('Status', 'BOOKED');
     put('CustName', String(p.custName || '').trim());
     put('Phone', phone);
     put('RegNo', reg);
@@ -310,26 +312,23 @@ function apiCreateBooking(p) {
     put('Area', String(p.area || '').trim());
     put('Landmark', String(p.landmark || '').trim());
     put('MapLink', String(p.mapLink || '').trim());
-    put('PlaceType', String(p.placeType || '').trim());
     put('SiteContact', String(p.siteContact || '').trim());
     put('SiteNote', String(p.siteNote || '').trim());
+    put('PlaceType', String(p.placeType || '').trim());
     put('SlotDate', slotDate);
     put('SlotTime', String(p.slotTime || ''));
     put('Complaint', String(p.complaint || '').trim());
     put('ServiceType', String(p.serviceType || '').trim());
     put('Mechanic', mech);
-    put('Status', 'BOOKED');
-    put('OdoPrev', odoPrev || '');
     put('MechNote', String(p.mechNote || '').trim());
+    put('OdoPrev', odoPrev || '');
+    if (p.rescheduledFrom) put('RescheduledFrom', p.rescheduledFrom);
 
     sh.appendRow(row);
     writeSlotTime_(sh, cm, sh.getLastRow(), p.slotTime);
 
     var msg = buildBookingMsg_(jobNo, p, slotDate);
     var wa = waLink_(phone, msg);
-    if (cm.WaLink !== undefined) {
-      sh.getRange(sh.getLastRow(), cm.WaLink + 1).setValue(wa);
-    }
 
     audit_('BOOK', jobNo, p.custName + ' | ' + p.slotTime + ' | ' + mech);
     return {
@@ -483,7 +482,7 @@ function apiConfirmJob(jobNo, mechId) {
     var loc = findJob_(jobNo);
     if (!loc) return { ok: false, msg: 'Job nahi mili.' };
     var st = String(loc.obj.Status || '');
-    if (st !== 'BOOKED' && st !== 'RESCHEDULED')
+    if (st !== 'BOOKED')
       return { ok: false, msg: 'Confirm sirf BOOKED pe. Ab: ' + st };
     var patch = { Status: 'CONFIRMED', ConfirmedOn: now_() };
     if (mechId) patch.Mechanic = mechId;
@@ -500,7 +499,7 @@ function apiDepart(jobNo) {
     var st = String(loc.obj.Status || '');
     if (st !== 'CONFIRMED')
       return { ok: false, msg: 'Depart sirf CONFIRMED pe. Ab: ' + st };
-    setCells_(loc, { Status: 'ENROUTE', DepartOn: now_() });
+    setCells_(loc, { Status: 'ENROUTE', EnrouteOn: now_() });
     audit_('DEPART', jobNo, '');
     return { ok: true, msg: 'Enroute', job: slimJob_(getJobObj_(loc)) };
   });
@@ -542,16 +541,28 @@ function apiCompleteJob(p) {
     if (photoCount < minPhotos)
       return { ok: false, msg: 'Kam se kam ' + minPhotos + ' after photos chahiye.' };
 
+    var cashId = '';
+    if (amount > 0) {
+      cashId = appendCash_({
+        jobNo: p.jobNo,
+        amount: amount,
+        payMode: pay,
+        upiRef: p.upiRef || '',
+        note: p.mechNote || ''
+      });
+    }
+
     setCells_(loc, {
       Status: 'COMPLETED',
       CompletedOn: now_(),
       Amount: amount,
       PayMode: pay,
       OdoReading: odo,
-      MechNote: String(p.mechNote || loc.obj.MechNote || '')
+      MechNote: String(p.mechNote || loc.obj.MechNote || ''),
+      CashId: cashId || loc.obj.CashId || ''
     });
     audit_('COMPLETE', p.jobNo, amount + ' ' + pay);
-    return { ok: true, msg: 'Job complete', job: slimJob_(getJobObj_(loc)) };
+    return { ok: true, msg: 'Job complete', job: slimJob_(getJobObj_(loc)), cashId: cashId };
   });
 }
 
@@ -560,7 +571,7 @@ function apiNotDone(jobNo, reason, note) {
     var loc = findJob_(jobNo);
     if (!loc) return { ok: false, msg: 'Job nahi mili.' };
     var st = String(loc.obj.Status || '');
-    if (LIVE_STATUS.indexOf(st) < 0 && st !== 'ARRIVED')
+    if (LIVE_STATUS.indexOf(st) < 0)
       return { ok: false, msg: 'Not-done is status pe nahi. Ab: ' + st };
     var reasons = getCfgList_('NotDoneReasons');
     var r = String(reason || '').trim();
@@ -596,23 +607,34 @@ function apiSavePhoto(jobNo, kind, base64, fileName) {
 
   var folder = jobFolder_(jobNo);
   var file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {}
 
+  var photoId = 'PH-' + Utilities.formatDate(now_(), TZ, 'yyMMddHHmmss') + '-' + String(Math.floor(Math.random() * 900 + 100));
   var photosSh = ss_().getSheetByName('_Photos');
   if (photosSh) {
-    photosSh.appendRow([now_(), jobNo, kind || '', name, file.getUrl(), file.getId()]);
+    // PhotoId | JobNo | Kind | DriveFileId | Url | UploadedOn | UploadedBy | Note
+    photosSh.appendRow([
+      photoId, jobNo, kind || '', file.getId(), file.getUrl(),
+      now_(), Session.getActiveUser().getEmail() || 'portal', name
+    ]);
   }
-  if (loc.cm.PhotoFolder !== undefined && !loc.obj.PhotoFolder) {
-    setCells_(loc, { PhotoFolder: folder.getUrl() });
-  }
-  audit_('PHOTO', jobNo, kind + ' ' + name);
-  return { ok: true, url: file.getUrl(), id: file.getId() };
+  audit_('PHOTO', jobNo, (kind || '') + ' ' + name);
+  return { ok: true, photoId: photoId, url: file.getUrl(), id: file.getId() };
 }
 
 function jobFolder_(jobNo) {
-  var rootName = getCfg_('PhotoRootFolder', 'TVS Home Care Photos');
-  var parents = DriveApp.getFoldersByName(rootName);
-  var root = parents.hasNext() ? parents.next() : DriveApp.createFolder(rootName);
+  var rootId = getCfg_('DriveRootId', '');
+  var root;
+  if (rootId) {
+    try { root = DriveApp.getFolderById(rootId); } catch (e) { root = null; }
+  }
+  if (!root) {
+    var rootName = 'TVS Home Care Photos — Shri Baba Ji TVS';
+    var parents = DriveApp.getFoldersByName(rootName);
+    root = parents.hasNext() ? parents.next() : DriveApp.createFolder(rootName);
+  }
   return folderByName_(root, String(jobNo));
 }
 
@@ -623,7 +645,31 @@ function folderByName_(parent, name) {
 
 /* ============================================================
    CASH / VERIFY
+   _Cash: CashId | JobNo | OnDate | Amount | PayMode | UpiRef | EnteredBy | EnteredOn | DaybookLinked | Note
    ============================================================ */
+
+function nextCashId_() {
+  return 'CASH-' + Utilities.formatDate(now_(), TZ, 'yyMMddHHmmss') + '-' + String(Math.floor(Math.random() * 900 + 100));
+}
+
+function appendCash_(p) {
+  var sh = ss_().getSheetByName('_Cash');
+  if (!sh) return '';
+  var id = nextCashId_();
+  sh.appendRow([
+    id,
+    p.jobNo || '',
+    p.onDate || now_(),
+    Number(p.amount) || 0,
+    p.payMode || '',
+    p.upiRef || '',
+    Session.getActiveUser().getEmail() || 'portal',
+    now_(),
+    '',
+    p.note || ''
+  ]);
+  return id;
+}
 
 function apiDayCash(dateStr) {
   var key = dateStr || ymd_(now_());
@@ -631,15 +677,16 @@ function apiDayCash(dateStr) {
   var rows = [];
   if (sh && sh.getLastRow() > 1) {
     sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
-      var d = r[0];
+      var d = r[2]; // OnDate
       var dk = d instanceof Date ? ymd_(d) : String(d).slice(0, 10);
-      if (dk === key) {
-        rows.push({
-          date: dk, mechId: r[1], mechName: r[2],
-          cash: r[3], upi: r[4], pending: r[5],
-          note: r[6], submittedOn: r[7] ? stamp_(r[7]) : ''
-        });
-      }
+      if (dk !== key) return;
+      rows.push({
+        cashId: r[0], jobNo: r[1], date: dk,
+        amount: r[3], payMode: r[4], upiRef: r[5],
+        enteredBy: r[6],
+        enteredOn: r[7] ? stamp_(r[7]) : '',
+        daybookLinked: r[8], note: r[9]
+      });
     });
   }
   return { date: key, rows: rows };
@@ -647,16 +694,21 @@ function apiDayCash(dateStr) {
 
 function apiSubmitCash(p) {
   p = p || {};
-  var sh = ss_().getSheetByName('_Cash');
-  if (!sh) return { ok: false, msg: '_Cash sheet nahi.' };
-  sh.appendRow([
-    p.date ? new Date(p.date + 'T00:00:00+05:30') : now_(),
-    p.mechId || '', p.mechName || '',
-    Number(p.cash) || 0, Number(p.upi) || 0, Number(p.pending) || 0,
-    String(p.note || ''), now_()
-  ]);
-  audit_('CASH', p.mechId || '', p.date || '');
-  return { ok: true, msg: 'Cash submit ho gaya' };
+  var id = appendCash_({
+    jobNo: p.jobNo || '',
+    onDate: p.date ? new Date(p.date + 'T00:00:00+05:30') : now_(),
+    amount: p.amount,
+    payMode: p.payMode || 'Cash',
+    upiRef: p.upiRef || '',
+    note: p.note || ''
+  });
+  if (!id) return { ok: false, msg: '_Cash sheet nahi.' };
+  if (p.jobNo) {
+    var loc = findJob_(p.jobNo);
+    if (loc) setCells_(loc, { CashId: id });
+  }
+  audit_('CASH', p.jobNo || '', id + ' ' + (p.amount || ''));
+  return { ok: true, cashId: id, msg: 'Cash submit ho gaya' };
 }
 
 function hcPendingVerify() {
@@ -683,7 +735,8 @@ function hcPendingVerify() {
         Mechanic: o.Mechanic || '',
         CompletedOn: o.CompletedOn ? stamp_(o.CompletedOn) : '',
         ServiceType: o.ServiceType,
-        Complaint: o.Complaint
+        Complaint: o.Complaint,
+        CashId: o.CashId || ''
       });
     });
   });
@@ -763,7 +816,8 @@ function apiChangeReport(fromStr, toStr) {
         SlotDate: sd ? ymd_(sd) : '',
         SlotTime: slotTimeStr_(o.SlotTime),
         Reason: o.CancelReason || o.NotDoneReason || o.ChangeReason || '',
-        Mechanic: o.Mechanic || ''
+        Mechanic: o.Mechanic || '',
+        RescheduledTo: o.RescheduledTo || ''
       });
     });
   });
@@ -805,22 +859,17 @@ function apiBookingForm() {
   };
 }
 
+/** _Areas: Area | Active | Sort | Note */
 function activeAreas_() {
   var sh = ss_().getSheetByName('_Areas');
   if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(3, sh.getLastColumn())).getValues()
-    .filter(function (r) { return r[0] && String(r[r.length - 1] || 'YES').toUpperCase() !== 'NO'; })
-    .map(function (r) { return { id: String(r[0]), name: String(r[1] || r[0]) }; });
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+    .filter(function (r) { return r[0] && String(r[1]).toUpperCase() !== 'NO'; })
+    .sort(function (a, b) { return (Number(a[2]) || 0) - (Number(b[2]) || 0); })
+    .map(function (r) { return { id: String(r[0]), name: String(r[0]) }; });
 }
 
-/** Local _Mechanics reader (Mechanics_FromDaybook.gs may override — keep local fallback here) */
-function activeMechanics_() {
-  var sh = ss_().getSheetByName('_Mechanics');
-  if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-    .filter(function (r) { return r[0] && String(r[3]).toUpperCase() !== 'NO'; })
-    .map(function (r) { return { id: String(r[0]), name: String(r[1]), phone: String(r[2]) }; });
-}
+/** Local _Mechanics — defined in Mechanics_FromDaybook.gs (Bug B fix). Runtime wahi use hota hai. */
 
 function defaultMechanic_() {
   var list = activeMechanics_();
@@ -864,7 +913,7 @@ function lastOdoFor_(regNo) {
     sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
       var o = rowToObj_(r, cm);
       if (normReg_(o.RegNo) !== want) return;
-      if (!o.OdoReading && o.OdoReading !== 0) return;
+      if (o.OdoReading === '' || o.OdoReading === null || o.OdoReading === undefined) return;
       var jn = String(o.JobNo || '');
       if (jn > bestJob) {
         bestJob = jn;
@@ -904,6 +953,8 @@ function apiCancelJob(jobNo, reason, note) {
 }
 
 function apiRescheduleJob(jobNo, newDateStr, newSlotTime, reason) {
+  // Pehle validate (lock ke bahar find OK); create+close ek hi lock mein
+  // taaki nested withLock_ deadlock na ho
   return withLock_(function () {
     var loc = findJob_(jobNo);
     if (!loc) return { ok: false, msg: 'Job nahi mili.' };
@@ -916,16 +967,8 @@ function apiRescheduleJob(jobNo, newDateStr, newSlotTime, reason) {
     var slotCheck = checkSlot_(slotDate, newSlotTime);
     if (!slotCheck.ok) return slotCheck;
 
-    // Purani row soft-close
-    setCells_(loc, {
-      Status: 'RESCHEDULED',
-      ChangeReason: String(reason || ''),
-      CompletedOn: now_()
-    });
-
-    // Nayi booking — purani details copy
     var o = loc.obj;
-    var created = apiCreateBooking({
+    var payload = {
       custName: o.CustName,
       phone: o.Phone,
       regNo: o.RegNo,
@@ -943,16 +986,65 @@ function apiRescheduleJob(jobNo, newDateStr, newSlotTime, reason) {
       serviceType: o.ServiceType,
       mechanic: o.Mechanic,
       mechNote: 'Rescheduled from ' + jobNo,
-      bookedBy: 'reschedule'
+      bookedBy: 'reschedule',
+      rescheduledFrom: jobNo
+    };
+    var err = validateBooking_(payload);
+    if (err) return { ok: false, msg: err };
+
+    // Inline create (already inside lock — apiCreateBooking mat call karo)
+    var sh = jobSheet_(slotDate);
+    var cm = colMap_(sh);
+    var newJobNo = nextJobNo_(slotDate);
+    var phone = normPhone_(payload.phone);
+    var reg = normReg_(payload.regNo);
+    var width = Math.max(sh.getLastColumn(), (typeof JOB_COLS !== 'undefined' ? JOB_COLS.length : 0));
+    var row = [];
+    for (var i = 0; i < width; i++) row.push('');
+    function put(col, val) { if (cm[col] !== undefined) row[cm[col]] = val; }
+    put('JobNo', newJobNo);
+    put('BookedOn', now_());
+    put('BookedBy', 'reschedule');
+    put('Status', 'BOOKED');
+    put('CustName', String(payload.custName || '').trim());
+    put('Phone', phone);
+    put('RegNo', reg);
+    put('Model', String(payload.model || '').trim());
+    put('HouseNo', String(payload.houseNo || '').trim());
+    put('Area', String(payload.area || '').trim());
+    put('Landmark', String(payload.landmark || '').trim());
+    put('MapLink', String(payload.mapLink || '').trim());
+    put('SiteContact', String(payload.siteContact || '').trim());
+    put('SiteNote', String(payload.siteNote || '').trim());
+    put('PlaceType', String(payload.placeType || '').trim());
+    put('SlotDate', slotDate);
+    put('SlotTime', String(newSlotTime || ''));
+    put('Complaint', String(payload.complaint || '').trim());
+    put('ServiceType', String(payload.serviceType || '').trim());
+    put('Mechanic', payload.mechanic || '');
+    put('MechNote', payload.mechNote || '');
+    put('OdoPrev', lastOdoFor_(reg) || '');
+    put('RescheduledFrom', jobNo);
+    sh.appendRow(row);
+    writeSlotTime_(sh, cm, sh.getLastRow(), newSlotTime);
+
+    setCells_(loc, {
+      Status: 'RESCHEDULED',
+      ChangeReason: String(reason || ''),
+      ChangedBy: Session.getActiveUser().getEmail() || 'portal',
+      ChangedOn: now_(),
+      RescheduledTo: newJobNo,
+      CompletedOn: now_()
     });
-    if (!created.ok) return created;
-    audit_('RESCHEDULE', jobNo, '→ ' + created.jobNo + ' ' + newDateStr + ' ' + newSlotTime);
+
+    var wa = waLink_(phone, buildBookingMsg_(newJobNo, payload, slotDate));
+    audit_('RESCHEDULE', jobNo, '→ ' + newJobNo + ' ' + newDateStr + ' ' + newSlotTime);
     return {
       ok: true,
-      msg: 'Rescheduled → ' + created.jobNo,
+      msg: 'Rescheduled → ' + newJobNo,
       oldJobNo: jobNo,
-      jobNo: created.jobNo,
-      waLink: created.waLink
+      jobNo: newJobNo,
+      waLink: wa
     };
   });
 }
@@ -990,14 +1082,15 @@ function normReg_(r) {
 
 function isValidReg_(r) {
   var s = normReg_(r);
-  // India plate: 2 letters + 2 digits + 1-3 letters + 4 digits (approx)
+  // India plate: 2 letters + 1-2 digits + optional letters + 1-4 digits
   return /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}$/.test(s) && s.length >= 6 && s.length <= 11;
 }
 
 function feedbackUrl_(job) {
   var base = getCfg_('FeedbackBaseUrl', '');
   if (!base) return '';
-  return base + (base.indexOf('?') > -1 ? '&' : '?') + 'job=' + encodeURIComponent(job.JobNo || job);
+  var jn = typeof job === 'string' ? job : (job && job.JobNo) || '';
+  return base + (base.indexOf('?') > -1 ? '&' : '?') + 'job=' + encodeURIComponent(jn);
 }
 
 function buildBookingMsg_(jobNo, p, slotDate) {
