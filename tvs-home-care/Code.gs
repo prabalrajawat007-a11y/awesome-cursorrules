@@ -482,7 +482,7 @@ function apiConfirmJob(jobNo, mechId) {
     var loc = findJob_(jobNo);
     if (!loc) return { ok: false, msg: 'Job nahi mili.' };
     var st = String(loc.obj.Status || '');
-    if (st !== 'BOOKED' && st !== 'RESCHEDULED')
+    if (st !== 'BOOKED')
       return { ok: false, msg: 'Confirm sirf BOOKED pe. Ab: ' + st };
     var patch = { Status: 'CONFIRMED', ConfirmedOn: now_() };
     if (mechId) patch.Mechanic = mechId;
@@ -960,6 +960,8 @@ function apiCancelJob(jobNo, reason, note) {
 }
 
 function apiRescheduleJob(jobNo, newDateStr, newSlotTime, reason) {
+  // Pehle validate (lock ke bahar find OK); create+close ek hi lock mein
+  // taaki nested withLock_ deadlock na ho
   return withLock_(function () {
     var loc = findJob_(jobNo);
     if (!loc) return { ok: false, msg: 'Job nahi mili.' };
@@ -973,7 +975,7 @@ function apiRescheduleJob(jobNo, newDateStr, newSlotTime, reason) {
     if (!slotCheck.ok) return slotCheck;
 
     var o = loc.obj;
-    var created = apiCreateBooking({
+    var payload = {
       custName: o.CustName,
       phone: o.Phone,
       regNo: o.RegNo,
@@ -993,25 +995,63 @@ function apiRescheduleJob(jobNo, newDateStr, newSlotTime, reason) {
       mechNote: 'Rescheduled from ' + jobNo,
       bookedBy: 'reschedule',
       rescheduledFrom: jobNo
-    });
-    if (!created.ok) return created;
+    };
+    var err = validateBooking_(payload);
+    if (err) return { ok: false, msg: err };
+
+    // Inline create (already inside lock — apiCreateBooking mat call karo)
+    var sh = jobSheet_(slotDate);
+    var cm = colMap_(sh);
+    var newJobNo = nextJobNo_(slotDate);
+    var phone = normPhone_(payload.phone);
+    var reg = normReg_(payload.regNo);
+    var width = Math.max(sh.getLastColumn(), (typeof JOB_COLS !== 'undefined' ? JOB_COLS.length : 0));
+    var row = [];
+    for (var i = 0; i < width; i++) row.push('');
+    function put(col, val) { if (cm[col] !== undefined) row[cm[col]] = val; }
+    put('JobNo', newJobNo);
+    put('BookedOn', now_());
+    put('BookedBy', 'reschedule');
+    put('Status', 'BOOKED');
+    put('CustName', String(payload.custName || '').trim());
+    put('Phone', phone);
+    put('RegNo', reg);
+    put('Model', String(payload.model || '').trim());
+    put('HouseNo', String(payload.houseNo || '').trim());
+    put('Area', String(payload.area || '').trim());
+    put('Landmark', String(payload.landmark || '').trim());
+    put('MapLink', String(payload.mapLink || '').trim());
+    put('SiteContact', String(payload.siteContact || '').trim());
+    put('SiteNote', String(payload.siteNote || '').trim());
+    put('PlaceType', String(payload.placeType || '').trim());
+    put('SlotDate', slotDate);
+    put('SlotTime', String(newSlotTime || ''));
+    put('Complaint', String(payload.complaint || '').trim());
+    put('ServiceType', String(payload.serviceType || '').trim());
+    put('Mechanic', payload.mechanic || '');
+    put('MechNote', payload.mechNote || '');
+    put('OdoPrev', lastOdoFor_(reg) || '');
+    put('RescheduledFrom', jobNo);
+    sh.appendRow(row);
+    writeSlotTime_(sh, cm, sh.getLastRow(), newSlotTime);
 
     setCells_(loc, {
       Status: 'RESCHEDULED',
       ChangeReason: String(reason || ''),
       ChangedBy: Session.getActiveUser().getEmail() || 'portal',
       ChangedOn: now_(),
-      RescheduledTo: created.jobNo,
+      RescheduledTo: newJobNo,
       CompletedOn: now_()
     });
 
-    audit_('RESCHEDULE', jobNo, '→ ' + created.jobNo + ' ' + newDateStr + ' ' + newSlotTime);
+    var wa = waLink_(phone, buildBookingMsg_(newJobNo, payload, slotDate));
+    audit_('RESCHEDULE', jobNo, '→ ' + newJobNo + ' ' + newDateStr + ' ' + newSlotTime);
     return {
       ok: true,
-      msg: 'Rescheduled → ' + created.jobNo,
+      msg: 'Rescheduled → ' + newJobNo,
       oldJobNo: jobNo,
-      jobNo: created.jobNo,
-      waLink: created.waLink
+      jobNo: newJobNo,
+      waLink: wa
     };
   });
 }
