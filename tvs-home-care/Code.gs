@@ -869,14 +869,7 @@ function activeAreas_() {
     .map(function (r) { return { id: String(r[0]), name: String(r[0]) }; });
 }
 
-/** Local _Mechanics reader (Mechanics_FromDaybook.gs may override) */
-function activeMechanics_() {
-  var sh = ss_().getSheetByName('_Mechanics');
-  if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-    .filter(function (r) { return r[0] && String(r[3]).toUpperCase() !== 'NO'; })
-    .map(function (r) { return { id: String(r[0]), name: String(r[1]), phone: String(r[2]) }; });
-}
+/** Local _Mechanics — defined in Mechanics_FromDaybook.gs (Bug B fix). Runtime wahi use hota hai. */
 
 function defaultMechanic_() {
   var list = activeMechanics_();
