@@ -26,10 +26,6 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
   padding:10px 12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .hdr-inner{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:560px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
-.logo-mark{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-.logo-mark .tvs{font-weight:900;font-style:italic;font-size:22px;letter-spacing:-1px;
-  color:#fff;line-height:1;font-family:Arial Black,Arial,sans-serif}
-.logo-mark .horse{width:26px;height:22px;display:block}
 .brand .titles{min-width:0}
 .brand .titles .t1{font-weight:700;font-size:14px;line-height:1.15}
 .brand .titles .t2{font-size:10.5px;opacity:.85;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -133,15 +129,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--tvs-blue
   <div class="hdr-inner">
     <div class="brand">
       <button class="back" id="btnBack" onclick="goBack()" style="display:none">&#8249;</button>
-      <div class="logo-mark" aria-label="TVS">
-        <span class="tvs">TVS</span>
-        <svg class="horse" viewBox="0 0 40 34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path fill="#E4002B" d="M6 28c2-7 7-13 14-15 2-5 7-9 14-9 3 0 6 1 7 5 4-1 8 0 11 3 2 3 1 6-1 8l5 4c2 1 2 4 0 6l-4 2c-1 5-5 9-10 10-4 1-7 0-10-2-2 3-5 5-9 4-5-1-8-4-9-9-3 0-7-2-8-5-2-3 0-7 2-9z"/>
-          <path fill="#E4002B" d="M22 9c3-5 9-7 15-5 1 5-1 9-5 11-3 1-7 0-10-2z"/>
-        </svg>
-      </div>
       <div class="titles">
-        <div class="t1" id="hdrTitle">Home Care</div>
+        <div class="t1"><span style="font-weight:900;font-style:italic;margin-right:6px">TVS</span><span id="hdrTitle">Home Care</span></div>
         <div class="t2">Shri Baba Ji TVS</div>
       </div>
     </div>
@@ -159,13 +148,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--tvs-blue
 <div class="sigwrap" id="sigWrap">
   <div class="sighdr">Customer signature</div>
   <div class="sigamt" id="sigAmt"></div>
-  <div class="sigask">Finger se smooth sign karein — line tootegi nahi</div>
+  <div class="sigask">Customer se sign karwayein, phir neeche se bhej do</div>
   <div class="sigbox"><canvas id="sigCanvas"></canvas><div class="sigline"></div></div>
   <div class="sigfoot">
     <div class="sigtime" id="sigTime">Sign karte hi samay apne aap lag jayega</div>
     <div class="btn2">
       <button class="btn" style="flex:0 0 96px" onclick="sigClear()">Mitao</button>
-      <button class="btn pri" style="flex:1" onclick="sigDone()">Theek hai</button>
+      <button class="btn pri" style="flex:1" onclick="sigDone()">Sign OK — bhej do</button>
     </div>
     <button class="btn gho" onclick="sigCancel()">Peeche jayein</button>
   </div>
@@ -547,13 +536,26 @@ function toSign(){
   if (isNaN(amt) || amt<0){ toast('Amount sahi bharein','err'); return; }
   if (!chipVal('pmChips')){ toast('Bhugtan ka tarika chunein','err'); return; }
 
+  // Form values snapshot — signature screen ke baad DOM padhna fail ho sakta hai
+  S.workPayload = {
+    jobNo: S.job.JobNo,
+    odo: String(val('wOdo')||'').trim(),
+    workDone: val('wWork'),
+    partsNote: val('wParts'),
+    amount: String(amt),
+    payMode: chipVal('pmChips'),
+    who: S.mech.id,
+    photos: (S.photos || []).map(function(p){ return p.b64; }).filter(Boolean)
+  };
+  saveDraft();
+
   el('sigAmt').innerHTML =
       '<div class="bill" style="margin:0;background:transparent;padding:0">'
     + '<div class="l"><span>'+esc(S.job.CustName)+'</span><span>'+esc(S.job.RegNo)+'</span></div>'
     + '<div class="t"><span>Kul</span><span>&#8377; '+num(amt)+'</span></div>'
     + '<div class="l"><span>Bhugtan</span><span>'+esc(chipVal('pmChips'))+'</span></div></div>';
 
-  el('sigTime').textContent = 'Sign karte hi samay apne aap lag jayega';
+  el('sigTime').textContent = 'Sign ke baad job bhej di jayegi';
   el('sigWrap').classList.add('on');
   setTimeout(sigInit, 60);
 }
@@ -690,64 +692,101 @@ function setSendProgress(msg){
   el('botbar').innerHTML = '<div class="progress">'+esc(msg)+'</div><button class="btn pri" disabled>Bhej rahe hain...</button>';
 }
 
-/** google.script.run with timeout — low-end pe hang na ho */
-function gasRun(fnName, args, ok, fail, ms){
+function showRetrySend(){
+  el('botbar').style.display = 'block';
+  el('botbar').innerHTML = '<button class="btn pri" onclick="submitWork()">Dobara bhejein</button>';
+}
+
+/** Timed google.script.run — explicit calls (apply low-end pe toot sakta hai) */
+function runCompleteJob(payload, ok, fail){
   var done = false;
-  var t = setTimeout(function(){
-    if (done) return;
-    done = true;
-    fail({message:'Time out — network slow. Dobara try karein.'});
-  }, ms || 45000);
-  var runner = google.script.run
-    .withSuccessHandler(function(r){ if (done) return; done = true; clearTimeout(t); ok(r); })
-    .withFailureHandler(function(e){ if (done) return; done = true; clearTimeout(t); fail(e); });
-  runner[fnName].apply(runner, args || []);
+  var t = setTimeout(function(){ if(done) return; done=true; fail({message:'Time out. Dobara try karein.'}); }, 50000);
+  google.script.run
+    .withSuccessHandler(function(r){ if(done) return; done=true; clearTimeout(t); ok(r); })
+    .withFailureHandler(function(e){ if(done) return; done=true; clearTimeout(t); fail(e); })
+    .apiCompleteJob(payload);
+}
+function runSavePhoto(jobNo, kind, b64, name, ok, fail){
+  var done = false;
+  var t = setTimeout(function(){ if(done) return; done=true; fail({message:'Photo time out'}); }, 40000);
+  google.script.run
+    .withSuccessHandler(function(r){ if(done) return; done=true; clearTimeout(t); ok(r); })
+    .withFailureHandler(function(e){ if(done) return; done=true; clearTimeout(t); fail(e); })
+    .apiSavePhoto(jobNo, kind, b64, name);
 }
 
 function submitWork(){
+  var base = S.workPayload || {};
+  if (!base.jobNo && S.job) {
+    // fallback — form abhi DOM mein ho
+    base = {
+      jobNo: S.job.JobNo,
+      odo: String(val('wOdo')||'').trim(),
+      workDone: val('wWork'),
+      partsNote: val('wParts'),
+      amount: val('wAmt') || '0',
+      payMode: chipVal('pmChips'),
+      who: S.mech ? S.mech.id : '',
+      photos: (S.photos || []).map(function(p){ return p.b64; }).filter(Boolean)
+    };
+  }
+  if (!base.jobNo){
+    toast('Form data nahi mila. Dobara bharein.','err');
+    if (S.job) openWork();
+    return;
+  }
+  if (!base.odo){
+    toast('Odometer reading missing','err');
+    showRetrySend();
+    return;
+  }
+  if (!base.payMode){
+    toast('Bhugtan mode missing','err');
+    showRetrySend();
+    return;
+  }
+
   var payload = {
-    jobNo: S.job.JobNo,
-    odo: String(val('wOdo')||'').trim(),
-    workDone: val('wWork'),
-    partsNote: val('wParts'),
-    amount: val('wAmt') || '0',
-    payMode: chipVal('pmChips'),
-    who: S.mech.id,
-    photos: (S.photos || []).map(function(p){ return p.b64; }).filter(Boolean),
+    jobNo: base.jobNo,
+    odo: base.odo,
+    workDone: base.workDone || '',
+    partsNote: base.partsNote || '',
+    amount: base.amount || '0',
+    payMode: base.payMode,
+    who: base.who || (S.mech && S.mech.id) || '',
+    photos: base.photos || [],
     sign: S.sigData || ''
   };
 
-  setSendProgress('Location check...');
+  setSendProgress('Bhej rahe hain...');
   getGPS(function(g){
     payload.gps = g || '';
     if (!S.online){
       queuePush({type:'complete', data:payload});
-      draftClear(S.job.JobNo);
+      draftClear(payload.jobNo);
       S.job.Status = 'COMPLETED';
-      toast('Network nahi. Save ho gaya — baad mein sync.','ok');
-      goBack();
+      toast('Network nahi. Save ho gaya.','ok');
+      el('botbar').style.display = 'none';
+      loadJobs();
       return;
     }
     sendComplete(payload, function(res){
       if (res && res.ok){
         draftClear(payload.jobNo);
-        S.job.Status = 'COMPLETED';
+        S.workPayload = null;
+        S.sigData = null;
+        if (S.job) S.job.Status = 'COMPLETED';
         toast('Kaam poora ho gaya','ok');
         el('botbar').style.display = 'none';
         loadJobs();
       } else {
-        el('botbar').innerHTML = '<button class="btn pri" onclick="submitWork()">Dobara bhejein</button>';
-        toast((res && res.msg) || 'Nahi ja paya','err');
+        showRetrySend();
+        toast((res && res.msg) || 'Nahi ja paya — Dobara bhejein','err');
       }
     });
   });
 }
 
-/**
- * Reliable complete for low-end phones:
- * 1) Complete job pehle (status save)
- * 2) Photos/sign best-effort — fail pe bhi job complete rahe
- */
 function sendComplete(p, done){
   var finished = false;
   function finish(res){
@@ -756,14 +795,11 @@ function sendComplete(p, done){
     done(res);
   }
 
-  // shrink signature (PNG huge → hang)
   var signB64 = '';
-  try {
-    if (p.sign) signB64 = shrinkSignB64(p.sign);
-  } catch (e) { signB64 = p.sign || ''; }
+  try { if (p.sign) signB64 = shrinkSignB64(p.sign) || p.sign; } catch(e){ signB64 = p.sign || ''; }
 
-  setSendProgress('Job save ho rahi hai...');
-  gasRun('apiCompleteJob', [{
+  setSendProgress('Job save...');
+  runCompleteJob({
     jobNo: p.jobNo,
     odo: p.odo,
     odoReading: p.odo,
@@ -772,55 +808,49 @@ function sendComplete(p, done){
     mechNote: p.workDone,
     amount: p.amount,
     payMode: p.payMode,
-    gps: p.gps,
+    gps: p.gps || '',
     signFileId: '',
     photoCount: (p.photos && p.photos.length) || 0,
     who: p.who
-  }], function(res){
+  }, function(res){
     if (!res || !res.ok){ finish(res || {ok:false, msg:'Complete fail'}); return; }
 
-    // background uploads — job already complete
     var uploads = [];
     (p.photos || []).forEach(function(b64, idx){
       uploads.push(function(next){
-        setSendProgress('Photo ' + (idx+1) + '/' + p.photos.length + '...');
-        gasRun('apiSavePhoto', [p.jobNo, 'after', b64, 'after_'+idx+'.jpg'], function(){ next(); }, function(){ next(); }, 40000);
+        setSendProgress('Photo '+(idx+1)+'...');
+        runSavePhoto(p.jobNo, 'after', b64, 'after_'+idx+'.jpg', function(){ next(); }, function(){ next(); });
       });
     });
     if (signB64){
       uploads.push(function(next){
-        setSendProgress('Signature save...');
-        gasRun('apiSavePhoto', [p.jobNo, 'sign', signB64, 'sign.jpg'], function(){ next(); }, function(){ next(); }, 40000);
+        setSendProgress('Signature...');
+        runSavePhoto(p.jobNo, 'sign', signB64, 'sign.jpg', function(){ next(); }, function(){ next(); });
       });
     }
-
     var u = 0;
     function nextUp(){
       if (u >= uploads.length){ finish(res); return; }
       uploads[u++](nextUp);
     }
-    // max 20s total wait after complete for uploads, then finish anyway
-    setTimeout(function(){ finish(res); }, 20000);
+    setTimeout(function(){ finish(res); }, 18000);
     nextUp();
   }, function(e){
     finish({ok:false, msg:(e && e.message) ? e.message : String(e)});
-  }, 50000);
+  });
 }
 
-/** Signature canvas PNG → chhota JPEG (Apps Script hang avoid) */
 function shrinkSignB64(b64){
   if (!b64) return '';
   try {
-    var img = new Image();
-    // sync path via canvas from existing sig canvas if available
     var c = el('sigCanvas');
     if (c && c.width){
       var maxW = 640;
-      var w = c.width, h = c.height;
+      var w = c.width / (sig.dpr || 1), h = c.height / (sig.dpr || 1);
       var out = document.createElement('canvas');
-      var scale = Math.min(1, maxW / Math.max(w / (sig.dpr||1), 1));
-      out.width = Math.max(1, Math.round((w / (sig.dpr||1)) * scale));
-      out.height = Math.max(1, Math.round((h / (sig.dpr||1)) * scale));
+      var scale = Math.min(1, maxW / w);
+      out.width = Math.max(1, Math.round(w * scale));
+      out.height = Math.max(1, Math.round(h * scale));
       var x = out.getContext('2d');
       x.fillStyle = '#fff';
       x.fillRect(0,0,out.width,out.height);
@@ -830,6 +860,7 @@ function shrinkSignB64(b64){
   } catch (e) {}
   return b64;
 }
+
 
 /* ==========================================================
    AAJ KA HISAAB
