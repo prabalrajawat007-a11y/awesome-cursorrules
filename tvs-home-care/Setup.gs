@@ -12,7 +12,7 @@ var SCHEMA_VER = 2;
 var JOB_COLS = [
   'JobNo', 'BookedOn', 'BookedBy', 'Status',
   'CustName', 'Phone', 'RegNo', 'Model',
-  'HouseNo', 'Area', 'Landmark', 'MapLink', 'PlaceType', 'SiteContact', 'SiteNote',
+  'HouseNo', 'Area', 'Landmark', 'MapLink', 'SiteContact', 'SiteNote', 'PlaceType',
   'SlotDate', 'SlotTime', 'Complaint', 'ServiceType',
   'Mechanic', 'MechNote',
   'OdoPrev', 'OdoReading', 'Amount', 'PayMode',
