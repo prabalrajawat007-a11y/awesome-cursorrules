@@ -453,7 +453,7 @@ function openWork(){
   el('app').innerHTML = h;
   paintPhotos();
   el('fixbar').style.display = 'block';
-  el('fixbar').innerHTML = '<button class="btn pri" onclick="toSign()">Aage badhein &mdash; signature</button>';
+  el('botbar').innerHTML = '<button class="btn pri" onclick="toSign()">Signature lein &amp; bhejein</button>';
 
   ['wOdo','wWork','wParts','wAmt'].forEach(function(id){
     el(id).addEventListener('input', saveDraft);
