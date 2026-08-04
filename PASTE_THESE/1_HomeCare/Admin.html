@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TVS Home Care &mdash; Admin</title>
+<style>
+/* ---------- TVS Home Care | Admin ----------
+   Wahi design bhasha jo Mechanic app mein hai.
+   Desktop aur mobile dono pe chalega.
+-------------------------------------------- */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#F2F4F7;
+  font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  color:#1A1D21;font-size:15px;line-height:1.5}
+
+.hdr{position:sticky;top:0;z-index:50;background:#0B5FB0;color:#fff;padding:11px 16px;
+  display:flex;align-items:center;justify-content:space-between}
+.hdr .brand{display:flex;align-items:center;gap:8px;font-size:15px}
+.hdr .brand b{font-weight:700;letter-spacing:.5px}
+.hdr .sep{width:1px;height:15px;background:rgba(255,255,255,.4)}
+.hdr .who{font-size:12px;opacity:.9;cursor:pointer}
+
+.tabs{background:#fff;border-bottom:1px solid #E3E7EC;display:flex;position:sticky;top:45px;z-index:49;
+  overflow-x:auto}
+.tab{padding:12px 16px;font-size:13.5px;font-weight:600;color:#6B7280;cursor:pointer;
+  border-bottom:2.5px solid transparent;white-space:nowrap}
+.tab.on{color:#0B5FB0;border-bottom-color:#0B5FB0}
+.tab .badge{background:#E4002B;color:#fff;border-radius:10px;font-size:10.5px;padding:1px 6px;margin-left:5px}
+
+.wrap{padding:14px;max-width:780px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:11px;border:1px solid #E3E7EC}
+.card.tap{cursor:pointer}
+.card.tap:active{background:#F7F9FB}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.name{font-size:16px;font-weight:600;margin:0}
+.sub{font-size:12.5px;color:#6B7280;margin:2px 0 0}
+.meta{font-size:12.5px;color:#4B5563;margin:7px 0 0}
+.k{font-size:12px;color:#8B94A0}
+.v{font-size:15px;font-weight:600}
+.sec{font-size:12px;color:#8B94A0;font-weight:700;letter-spacing:.4px;margin:18px 4px 8px}
+
+label{display:block;font-size:12.5px;color:#4B5563;margin:12px 0 5px;font-weight:600}
+label .req{color:#E4002B}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #CBD3DC;border-radius:9px;
+  font-size:15px;font-family:inherit;background:#fff;color:#1A1D21}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#0B5FB0}
+.hint{font-size:11.5px;color:#8B94A0;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fixedbox{background:#F7F9FB;border:1px solid #E3E7EC;border-radius:9px;padding:11px 12px;
+  font-size:13.5px;color:#6B7280}
+
+.btn{display:block;width:100%;padding:13px;border-radius:10px;border:1px solid #CBD3DC;
+  background:#fff;color:#1A1D21;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:11px}
+.btn:active{transform:scale(.99)}
+.btn.pri{background:#0B5FB0;border-color:#0B5FB0;color:#fff}
+.btn.dan{background:#fff;border-color:#E4002B;color:#E4002B}
+.btn.gho{background:transparent;border:0;color:#6B7280;font-weight:500;font-size:13.5px;padding:9px}
+.btn.sm{padding:9px 14px;width:auto;font-size:13.5px;margin-top:0}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn2{display:flex;gap:10px}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.chip{padding:10px 15px;border:1px solid #CBD3DC;border-radius:9px;background:#fff;
+  font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:#0B5FB0;border-color:#0B5FB0;color:#fff}
+.chip.full{background:#F2F4F7;color:#B6C0CC;border-style:dashed;cursor:not-allowed}
+
+.pill{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;white-space:nowrap}
+.p-book{background:#EEF2F7;color:#3F4A57}
+.p-conf{background:#E8F1FC;color:#0B5FB0}
+.p-road{background:#FFF4DC;color:#7A4B06}
+.p-arr{background:#E7F4EC;color:#1D6B3A}
+.p-done{background:#E7F4EC;color:#1D6B3A}
+.p-ver{background:#EEF2F7;color:#3F4A57}
+.p-miss{background:#FDECEC;color:#8C1D1D}
+.slot{font-size:12px;font-weight:700;color:#0B5FB0;background:#E8F1FC;padding:3px 9px;border-radius:6px}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;color:#8B94A0;font-weight:700;padding:8px 6px;border-bottom:1px solid #E3E7EC}
+td{padding:9px 6px;border-bottom:1px solid #F0F2F5}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
+
+.empty{text-align:center;padding:48px 20px;color:#8B94A0;font-size:14px}
+.spin{width:26px;height:26px;border:3px solid #E3E7EC;border-top-color:#0B5FB0;
+  border-radius:50%;animation:sp .8s linear infinite;margin:40px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.toast{position:fixed;left:14px;right:14px;bottom:18px;z-index:300;background:#1A1D21;color:#fff;
+  padding:13px 15px;border-radius:10px;font-size:14px;display:none;max-width:520px;margin:0 auto;
+  box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.on{display:block}
+.toast.err{background:#8C1D1D}
+.toast.ok{background:#1D6B3A}
+
+/* PIN */
+.gate{max-width:320px;margin:70px auto;text-align:center}
+.gate .logo{font-size:26px;font-weight:700;color:#0B5FB0;letter-spacing:1px}
+.gate .tag{font-size:13px;color:#6B7280;margin:4px 0 26px}
+#pinIn{text-align:center;font-size:24px;letter-spacing:9px;padding:14px}
+
+.wa{background:#F7F9FB;border:1px solid #E3E7EC;border-radius:9px;padding:12px;
+  font-size:13px;white-space:pre-wrap;line-height:1.6;margin-top:10px;max-height:230px;overflow:auto}
+.nudge{background:#FFF4DC;color:#7A4B06;border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:9px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="brand"><b>TVS</b><span class="sep"></span><span>Home Care &mdash; Admin</span></div>
+  <div class="who" id="hdrWho" onclick="lock()"></div>
+</div>
+
+<div class="tabs" id="tabs" style="display:none">
+  <div class="tab on" data-t="book" onclick="go('book')">Nayi booking</div>
+  <div class="tab" data-t="jobs" onclick="go('jobs')">Job board</div>
+  <div class="tab" data-t="verify" onclick="go('verify')">Verify<span class="badge" id="vBadge" style="display:none"></span></div>
+  <div class="tab" data-t="report" onclick="go('report')">Report</div>
+</div>
+
+<div class="wrap" id="app"><div class="spin"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var A = { form:null, tab:'book', lookupT:null, slots:null, jobs:[] };
+
+document.addEventListener('DOMContentLoaded', function(){
+  if (sessionStorage.getItem('hc_admin') === 'ok') start();
+  else gate();
+});
+
+/* ==========================================================
+   PIN
+   ========================================================== */
+function gate(){
+  document.getElementById('tabs').style.display = 'none';
+  el('app').innerHTML =
+    '<div class="gate"><div class="logo">TVS HOME CARE</div>'
+  + '<div class="tag">Shri Baba Ji TVS</div>'
+  + '<div class="card"><label>Admin PIN</label>'
+  + '<input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off">'
+  + '<button class="btn pri" onclick="checkPin()">Kholein</button></div></div>';
+  el('pinIn').focus();
+  el('pinIn').addEventListener('keydown', function(e){ if (e.key==='Enter') checkPin(); });
+}
+
+function checkPin(){
+  google.script.run.withSuccessHandler(function(r){
+    if (r.ok){ sessionStorage.setItem('hc_admin','ok'); start(); }
+    else { toast(r.msg,'err'); el('pinIn').value=''; el('pinIn').focus(); }
+  }).withFailureHandler(fail).apiVerifyPin(val('pinIn'));
+}
+
+function lock(){ sessionStorage.removeItem('hc_admin'); gate(); }
+
+function start(){
+  document.getElementById('tabs').style.display = 'flex';
+  el('hdrWho').textContent = 'Lock';
+  el('app').innerHTML = '<div class="spin"></div>';
+  google.script.run.withSuccessHandler(function(f){
+    A.form = f;
+    go('book');
+    refreshBadge();
+  }).withFailureHandler(fatal).apiBookingForm();
+}
+
+function refreshBadge(){
+  google.script.run.withSuccessHandler(function(list){
+    if (list && list.jobs) list = list.jobs;
+    var b = el('vBadge');
+    if (list && list.length){ b.textContent = list.length; b.style.display='inline-block'; }
+    else b.style.display='none';
+  }).hcPendingVerify();
+}
+
+function go(t){
+  A.tab = t;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(x){
+    x.classList.toggle('on', x.getAttribute('data-t') === t);
+  });
+  if (t==='book') paintBooking();
+  else if (t==='jobs') loadJobs();
+  else if (t==='verify') loadVerify();
+  else if (t==='report') paintReport();
+}
+
+/* ==========================================================
+   NAYI BOOKING
+   ========================================================== */
+function paintBooking(){
+  var f = A.form;
+  var today = ymd(new Date());
+  var max = ymd(new Date(Date.now() + ((f.leadDays != null ? f.leadDays : (f.dates ? f.dates.length - 1 : 7)))*864e5));
+
+  var h = '<div class="card">'
+    + '<p class="name">Home service booking</p>'
+    + '<p class="sub">Mobile number daalte hi purana pata apne aap aa jayega</p>'
+
+    + '<div class="sec">CUSTOMER</div>'
+    + '<label>Mobile <span class="req">*</span></label>'
+    + '<input id="bPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 ank" oninput="onPhone()">'
+    + '<div class="hint" id="phHint"></div>'
+
+    + '<div class="two">'
+    + '<div><label>Naam <span class="req">*</span></label><input id="bName"></div>'
+    + '<div><label>Gaadi number <span class="req">*</span></label><input id="bReg" placeholder="UP92BJ4471" oninput="this.value=this.value.toUpperCase()"></div>'
+    + '</div>'
+    + '<label>Model</label><input id="bModel" placeholder="Jupiter 110">'
+
+    + '<div class="sec">PATA</div>'
+    + '<div class="fixedbox">Shahar &mdash; '+esc(f.city)+' &middot; Pin &mdash; '+esc(f.pincode)+'</div>'
+    + '<div class="two">'
+    + '<div><label>Jagah ka type</label><select id="bPlace">'
+    + (f.placeTypes||[]).map(function(p){return '<option>'+esc(p)+'</option>';}).join('')
+    + '</select></div>'
+    + '<div><label>Makan / Dukaan no. <span class="req">*</span></label><input id="bHouse" placeholder="112"></div>'
+    + '</div>'
+    + '<div class="two">'
+    + '<div><label>Area <span class="req">*</span></label><select id="bArea"><option value="">Chunein</option>'
+    + (f.areas||[]).map(function(a){
+        var label = (a && typeof a === 'object') ? (a.name || a.id || a.Area || '') : a;
+        return '<option value="'+esc(label)+'">'+esc(label)+'</option>';
+      }).join('')
+    + '</select></div>'
+    + '<div><label>Landmark <span class="req">*</span></label><input id="bLand" placeholder="SBI ke peeche"></div>'
+    + '</div>'
+    + '<label>WhatsApp location link</label>'
+    + '<input id="bMap" placeholder="customer ne pin bheja ho to yahan paste karein">'
+    + '<div class="two">'
+    + '<div><label>Site pe kaun milega</label><input id="bSite" placeholder="naam + phone"></div>'
+    + '<div><label>Gate / parking note</label><input id="bNote" placeholder="guard ko bolna hoga"></div>'
+    + '</div>'
+
+    + '<div class="sec">SAMAY</div>'
+    + '<div class="two">'
+    + '<div><label>Date <span class="req">*</span></label>'
+    + '<input id="bDate" type="date" min="'+today+'" max="'+max+'" value="'+today+'" onchange="loadSlots()"></div>'
+    + '<div><label>Mechanic</label><select id="bMech">'
+    + (f.mechanics||[]).map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>';}).join('')
+    + '</select></div></div>'
+    + '<label>Slot <span class="req">*</span></label>'
+    + '<div class="chips" id="slotChips"><span class="hint">Load ho raha hai...</span></div>'
+    + '<div id="slotNudge"></div>'
+
+    + '<div class="sec">KAAM</div>'
+    + '<div class="two">'
+    + '<div><label>Service type</label><select id="bType">'
+    + (f.serviceTypes||[]).map(function(s){return '<option>'+esc(s)+'</option>';}).join('')
+    + '</select></div>'
+    + '<div><label>DMS job card no.</label><input id="bDms" placeholder="TVS DMS wala"></div>'
+    + '</div>'
+    + '<label>Dikkat kya hai <span class="req">*</span></label>'
+    + '<textarea id="bComp" placeholder="Call pe customer ne kya bataya"></textarea>'
+    + '<div class="hint">Yahi note mechanic ke phone pe dikhega</div>'
+
+    + '<button class="btn pri" id="bSave" onclick="saveBooking()">Booking karein</button>'
+    + '</div><div id="bResult"></div>';
+
+  el('app').innerHTML = h;
+  loadSlots();
+}
+
+function onPhone(){
+  var p = val('bPhone').replace(/\D/g,'');
+  el('bPhone').value = p;
+  el('phHint').textContent = '';
+  clearTimeout(A.lookupT);
+  if (p.length !== 10) return;
+  el('phHint').textContent = 'Purana record dhoondh rahe hain...';
+  A.lookupT = setTimeout(function(){
+    google.script.run.withSuccessHandler(function(d){
+      if (!d){ el('phHint').textContent = 'Naya customer'; return; }
+      setv('bName', d.custName); setv('bReg', d.regNo); setv('bModel', d.model);
+      setv('bHouse', d.houseNo); setv('bLand', d.landmark); setv('bMap', d.mapLink);
+      setv('bSite', d.siteContact); setv('bNote', d.siteNote);
+      if (d.placeType) el('bPlace').value = d.placeType;
+      if (d.area) el('bArea').value = d.area;
+      el('phHint').textContent = 'Purana pata bhar diya'
+        + (d.lastVisit ? ' \u00b7 pichli visit ' + d.lastVisit : '')
+        + (d.lastOdo ? ' \u00b7 ' + d.lastOdo + ' km' : '');
+    }).withFailureHandler(function(){ el('phHint').textContent=''; }).apiLookupPhone(p);
+  }, 400);
+}
+
+function loadSlots(){
+  var d = val('bDate');
+  el('slotChips').innerHTML = '<span class="hint">Load ho raha hai...</span>';
+  google.script.run.withSuccessHandler(function(s){
+    A.slots = s;
+    var h = '';
+    s.slots.forEach(function(x){
+      h += '<div class="chip'+(x.free?'':' full')+'" '
+         + (x.free ? 'onclick="pickChip(\'slotChips\',this)"' : '')
+         + ' data-v="'+esc(x.time)+'">'+esc(x.time)+(x.free?'':' &mdash; bhara')+'</div>';
+    });
+    el('slotChips').innerHTML = h || '<span class="hint">Koi slot set nahi hai</span>';
+
+    var n = '';
+    if (s.dayFull) n = 'Is din ke saare '+s.maxDay+' slot bhar gaye. Agla din chunein.';
+    else {
+      var top = Object.keys(s.areas||{}).sort(function(a,b){ return s.areas[b]-s.areas[a]; })[0];
+      if (top && s.areas[top] >= 1)
+        n = top + ' mein is din already ' + s.areas[top] + ' booking hai. Isi area ka ho to saath rakhein &mdash; aana-jaana bachega.';
+    }
+    el('slotNudge').innerHTML = n ? '<div class="nudge">'+esc(n)+'</div>' : '';
+  }).withFailureHandler(fail).apiSlotStatus(d);
+}
+
+function saveBooking(){
+  var p = {
+    custName: val('bName'), phone: val('bPhone'), regNo: val('bReg'), model: val('bModel'),
+    placeType: val('bPlace'), houseNo: val('bHouse'), area: val('bArea'),
+    landmark: val('bLand'), mapLink: val('bMap'), siteContact: val('bSite'), siteNote: val('bNote'),
+    slotDate: val('bDate'), slotTime: chipVal('slotChips'),
+    complaint: val('bComp'), serviceType: val('bType'), dmsJobCard: val('bDms'),
+    mechanic: val('bMech'), bookedBy: 'admin'
+  };
+  if (!p.complaint.trim()){ toast('Dikkat kya hai, ye bharein','err'); return; }
+
+  el('bSave').disabled = true;
+  el('bSave').textContent = 'Ho raha hai...';
+  google.script.run.withSuccessHandler(function(r){
+    el('bSave').disabled = false;
+    el('bSave').textContent = 'Booking karein';
+    if (!r.ok){ toast(r.msg,'err'); return; }
+    toast(r.msg,'ok');
+    showBooked(r, p);
+  }).withFailureHandler(function(e){
+    el('bSave').disabled = false;
+    el('bSave').textContent = 'Booking karein';
+    fail(e);
+  }).apiCreateBooking(p);
+}
+
+function showBooked(r, p){
+  var waMsg = r.waMessage || r.msg || '';
+  var wa = r.waLink || ('https://wa.me/91' + p.phone + '?text=' + encodeURIComponent(waMsg));
+  el('bResult').innerHTML =
+    '<div class="card"><div class="row"><p class="name">'+esc(r.jobNo)+'</p>'
+  + '<span class="pill p-book">Booked</span></div>'
+  + '<p class="sub">'+esc(p.custName)+' &middot; '+esc(p.slotDate)+' &middot; '+esc(p.slotTime)+'</p>'
+  + '<div class="wa">'+esc(waMsg)+'</div>'
+  + '<div class="btn2">'
+  + '<a class="btn pri" style="flex:1;text-align:center;text-decoration:none" href="'+wa+'" target="_blank">WhatsApp bhejein</a>'
+  + '<button class="btn" style="flex:0 0 110px" onclick="copyMsg()">Copy</button></div>'
+  + '<button class="btn gho" onclick="paintBooking()">Ek aur booking karein</button></div>';
+  window.scrollTo(0, document.body.scrollHeight);
+  A.lastMsg = waMsg;
+}
+
+function copyMsg(){
+  var t = document.createElement('textarea');
+  t.value = A.lastMsg || ''; document.body.appendChild(t); t.select();
+  try { document.execCommand('copy'); toast('Copy ho gaya','ok'); } catch(e){ toast('Copy nahi hua','err'); }
+  document.body.removeChild(t);
+}
+
+/* ==========================================================
+   JOB BOARD
+   ========================================================== */
+function loadJobs(dateStr){
+  var d = dateStr || ymd(new Date());
+  el('app').innerHTML = '<div class="spin"></div>';
+  google.script.run.withSuccessHandler(function(r){
+    A.jobs = r.jobs || [];
+    var h = '<div class="card"><div class="row">'
+      + '<div style="flex:1"><label style="margin:0">Din</label>'
+      + '<input type="date" id="jDate" value="'+d+'" onchange="loadJobs(this.value)"></div>'
+      + '<div style="text-align:right"><div class="k">Job</div><div class="v">'+A.jobs.length+'</div></div>'
+      + '</div></div>';
+
+    if (!A.jobs.length) h += '<div class="empty">Is din koi booking nahi hai.</div>';
+
+    A.jobs.forEach(function(j){
+      h += '<div class="card"><div class="row">'
+        + '<div class="slot">'+esc(j.SlotTime)+'</div>'+pill(j.Status)+'</div>'
+        + '<p class="name" style="margin-top:9px">'+esc(j.CustName)+'</p>'
+        + '<p class="sub">'+esc(j.RegNo)+' &middot; '+esc(j.Model||'')+' &middot; '+esc(j.ServiceType||'')+'</p>'
+        + '<div class="meta">'+esc([j.HouseNo,j.Area].filter(Boolean).join(', '))
+        + (j.Landmark?' &middot; '+esc(j.Landmark):'')+'</div>'
+        + (j.Complaint?'<div class="meta" style="color:#0B5FB0">'+esc(j.Complaint)+'</div>':'')
+        + (j.MechNote?'<div class="meta">Mechanic: '+esc(j.MechNote)+'</div>':'')
+        + (j.CompletedOn?'<div class="meta">Poora '+esc(j.CompletedOn)+' &middot; &#8377; '+num(j.Amount)+' '+esc(j.PayMode||'')+'</div>':'')
+        + (['BOOKED','CONFIRMED','ENROUTE','ARRIVED'].indexOf(j.Status)>-1
+            ? '<div class="btn2">'
+              + '<button class="btn sm" style="flex:1" onclick="askChange(\''+esc(j.JobNo)+'\',\'resch\')">Samay badlein</button>'
+              + '<button class="btn dan sm" style="flex:1" onclick="askChange(\''+esc(j.JobNo)+'\',\'cancel\')">Cancel</button>'
+              + '</div><div id="pan_'+esc(j.JobNo)+'"></div>'
+              + '<button class="btn gho" onclick="voidJob(\''+esc(j.JobNo)+'\')">Void karein</button>'
+            : '')
+        + '</div>';
+    });
+    el('app').innerHTML = h;
+  }).withFailureHandler(fatal).apiMechanicJobs('', d);
+}
+
+function askChange(jobNo, kind){
+  var p = el('pan_'+jobNo);
+  if (p.innerHTML){ p.innerHTML=''; return; }
+  var reasons = (kind==='cancel' ? A.form.cancelReasons : A.form.changeReasons) || [];
+  var t = new Date();
+
+  var h = '<div style="border-top:1px solid #E3E7EC;margin-top:11px;padding-top:10px">';
+  if (kind==='resch'){
+    h += '<div class="two"><div><label>Nayi date</label>'
+       + '<input type="date" id="nd_'+jobNo+'" value="'+ymd(t)+'" min="'+ymd(t)+'" '
+       + 'max="'+ymd(new Date(Date.now()+(A.form.leadDays||7)*864e5))+'" '
+       + 'onchange="chgSlots(\''+jobNo+'\')"></div>'
+       + '<div><label>Naya slot</label><div class="chips" id="ns_'+jobNo+'"></div></div></div>';
+  }
+  h += '<label>Karan <span class="req">*</span></label><div class="chips" id="rs_'+jobNo+'">'
+     + reasons.map(function(r){
+         return '<div class="chip" data-v="'+esc(r)+'" onclick="pickChip(\'rs_'+jobNo+'\',this)">'+esc(r)+'</div>';
+       }).join('')
+     + '</div><input id="rn_'+jobNo+'" placeholder="Aur kuch likhna ho to" style="margin-top:9px">'
+     + '<button class="btn '+(kind==='cancel'?'dan':'pri')+'" onclick="doChange(\''+jobNo+'\',\''+kind+'\')">'
+     + (kind==='cancel'?'Cancel pakka karein':'Naya samay pakka karein')+'</button>'
+     + '<button class="btn gho" onclick="askChange(\''+jobNo+'\',\''+kind+'\')">Rehne dein</button></div>';
+
+  p.innerHTML = h;
+  if (kind==='resch') chgSlots(jobNo);
+}
+
+function chgSlots(jobNo){
+  var box = el('ns_'+jobNo);
+  box.innerHTML = '<span class="hint">...</span>';
+  google.script.run.withSuccessHandler(function(s){
+    box.innerHTML = s.slots.map(function(x){
+      return '<div class="chip'+(x.free?'':' full')+'" data-v="'+esc(x.time)+'" '
+           + (x.free?'onclick="pickChip(\'ns_'+jobNo+'\',this)"':'')+'>'+esc(x.time)+'</div>';
+    }).join('') + (s.dayFull ? '<div class="hint">Is din sab bhara hai</div>' : '');
+  }).withFailureHandler(fail).apiSlotStatus(val('nd_'+jobNo));
+}
+
+function doChange(jobNo, kind){
+  var r = chipVal('rs_'+jobNo);
+  if (!r){ toast('Karan chunein','err'); return; }
+  var extra = val('rn_'+jobNo);
+  var reason = r + (extra ? ' \u2014 ' + extra : '');
+
+  if (kind==='cancel'){
+    google.script.run.withSuccessHandler(function(res){
+      toast(res.msg, res.ok?'ok':'err');
+      if (res.ok) loadJobs(val('jDate'));
+    }).withFailureHandler(fail).apiCancelJob(jobNo, reason, 'admin');
+    return;
+  }
+  var ns = chipVal('ns_'+jobNo);
+  if (!ns){ toast('Naya slot chunein','err'); return; }
+  google.script.run.withSuccessHandler(function(res){
+    toast(res.msg, res.ok?'ok':'err');
+    if (res.ok) loadJobs(val('jDate'));
+  }).withFailureHandler(fail).apiRescheduleJob(jobNo, val('nd_'+jobNo), ns, reason, 'admin');
+}
+
+function voidJob(jobNo){
+  var r = prompt('Void karne ka karan likhein:');
+  if (!r) return;
+  google.script.run.withSuccessHandler(function(res){
+    toast(res.msg, res.ok?'ok':'err');
+    if (res.ok) loadJobs(val('jDate'));
+  }).withFailureHandler(fail).apiVoidJob(jobNo, r, 'admin');
+}
+
+/* ==========================================================
+   VERIFY
+   ========================================================== */
+function loadVerify(){
+  el('app').innerHTML = '<div class="spin"></div>';
+  google.script.run.withSuccessHandler(function(list){
+    if (list && list.jobs) list = list.jobs;
+    if (!Array.isArray(list)) list = [];
+    var h = '<div class="card"><p class="name">Verify hona baaki</p>'
+      + '<p class="sub">Verify karte hi Daybook ke Workshop ledger mein entry ban jayegi</p></div>';
+    if (!list.length){ h += '<div class="empty">Sab verify ho chuka hai.</div>'; }
+    list.forEach(function(j){
+      h += '<div class="card"><div class="row">'
+        + '<p class="name">'+esc(j.CustName)+'</p>'
+        + '<div class="v">&#8377; '+num(j.Amount)+'</div></div>'
+        + '<p class="sub">'+esc(j.JobNo)+' &middot; '+esc(j.RegNo)+' &middot; '+esc(j.PayMode||'')+'</p>'
+        + '<div class="meta">'+esc(j.ServiceType||'')+(j.DMSJobCard?' &middot; DMS '+esc(j.DMSJobCard):'')
+        + ' &middot; '+esc(j.Area||'')+' &middot; '+esc(j.CompletedOn||'')+'</div>'
+        + '<div class="btn2">'
+        + '<input id="ref_'+esc(j.JobNo)+'" placeholder="Daybook entry ref (marzi se)" style="flex:1">'
+        + '<button class="btn pri sm" onclick="doVerify(\''+esc(j.JobNo)+'\')">Verify</button></div>'
+        + '</div>';
+    });
+    el('app').innerHTML = h;
+    refreshBadge();
+  }).withFailureHandler(fatal).hcPendingVerify();
+}
+
+function doVerify(jobNo){
+  google.script.run.withSuccessHandler(function(r){
+    toast(r.msg, r.ok?'ok':'err');
+    if (r.ok) loadVerify();
+  }).withFailureHandler(fail).hcMarkVerified(jobNo, val('ref_'+jobNo), 'admin');
+}
+
+/* ==========================================================
+   REPORT
+   ========================================================== */
+function paintReport(){
+  var to = ymd(new Date());
+  var from = ymd(new Date(Date.now() - 89*864e5));
+  el('app').innerHTML =
+    '<div class="card"><p class="name">Area wise demand</p>'
+  + '<div class="two"><div><label>Se</label><input type="date" id="rFrom" value="'+from+'"></div>'
+  + '<div><label>Tak</label><input type="date" id="rTo" value="'+to+'"></div></div>'
+  + '<button class="btn pri" onclick="runReport()">Dekhein</button></div>'
+  + '<div id="rOut"></div>';
+  runReport();
+}
+
+function runReport(){
+  el('rOut').innerHTML = '<div class="spin"></div>';
+  google.script.run.withSuccessHandler(function(rows){
+    if (!rows.length){ el('rOut').innerHTML = '<div class="empty">Is samay mein koi job nahi.</div>'; return; }
+    var tot = rows.reduce(function(a,r){ return a + r.total; }, 0);
+    var done = rows.reduce(function(a,r){ return a + r.done; }, 0);
+    var amt = rows.reduce(function(a,r){ return a + r.amount; }, 0);
+
+    var h = '<div class="card"><div class="three">'
+      + '<div><div class="k">Kul job</div><div class="v">'+tot+'</div></div>'
+      + '<div><div class="k">Poore hue</div><div class="v">'+done+'</div></div>'
+      + '<div><div class="k">Kul amount</div><div class="v">&#8377; '+num(amt)+'</div></div>'
+      + '</div></div>';
+
+    h += '<div class="card"><table><thead><tr>'
+      + '<th>Area</th><th class="n">Job</th><th class="n">Poore</th>'
+      + '<th class="n">Nahi hue</th><th class="n">Avg &#8377;</th><th class="n">Avg min</th>'
+      + '</tr></thead><tbody>';
+    rows.forEach(function(r){
+      h += '<tr><td>'+esc(r.area)+'</td><td class="n">'+r.total+'</td><td class="n">'+r.done+'</td>'
+         + '<td class="n">'+(r.missed||'-')+'</td><td class="n">'+num(r.avgAmount)+'</td>'
+         + '<td class="n">'+(r.avgMins||'-')+'</td></tr>';
+    });
+    h += '</tbody></table></div><div id="cOut"></div>';
+    el('rOut').innerHTML = h;
+    runChangeReport();
+  }).withFailureHandler(fail).apiAreaReport(val('rFrom'), val('rTo'));
+}
+
+/** Cancel / reschedule - khaas kar late change kaun kar raha hai */
+function runChangeReport(){
+  google.script.run.withSuccessHandler(function(c){
+    if (!c.cancel && !c.resch){ el('cOut').innerHTML = ''; return; }
+
+    var h = '<div class="card"><p class="name">Cancel aur samay badalna</p>'
+      + '<div class="three" style="margin-top:11px">'
+      + '<div><div class="k">Cancel</div><div class="v">'+c.cancel+'</div></div>'
+      + '<div><div class="k">Samay badla</div><div class="v">'+c.resch+'</div></div>'
+      + '<div><div class="k">Late change</div><div class="v" style="color:'
+      + ((c.cancelLate+c.reschLate) ? '#E4002B' : '#1A1D21')+'">'+(c.cancelLate+c.reschLate)+'</div></div>'
+      + '</div>'
+      + '<div class="hint" style="margin-top:9px">Late change matlab mechanic confirm kar chuka tha, '
+      + 'tab badla gaya. Ye number badhta jaye to booking process dekhne layak hai.</div>';
+
+    if (c.byWho.length){
+      h += '<table style="margin-top:12px"><thead><tr><th>Kisne badla</th>'
+         + '<th class="n">Kul</th><th class="n">Late</th></tr></thead><tbody>';
+      c.byWho.forEach(function(w){
+        h += '<tr><td>'+esc(w.who)+'</td><td class="n">'+w.total+'</td>'
+           + '<td class="n"'+(w.late?' style="color:#E4002B;font-weight:600"':'')+'>'
+           + (w.late||'-')+'</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+
+    var rs = Object.keys(c.reasons).sort(function(a,b){ return c.reasons[b]-c.reasons[a]; });
+    if (rs.length){
+      h += '<table style="margin-top:12px"><thead><tr><th>Karan</th><th class="n">Kitni baar</th>'
+         + '</tr></thead><tbody>';
+      rs.slice(0,8).forEach(function(k){
+        h += '<tr><td>'+esc(k)+'</td><td class="n">'+c.reasons[k]+'</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '</div>';
+    el('cOut').innerHTML = h;
+  }).withFailureHandler(function(){}).apiChangeReport(val('rFrom'), val('rTo'));
+}
+
+/* ==========================================================
+   HELPERS
+   ========================================================== */
+function el(id){ return document.getElementById(id); }
+function val(id){ var e = el(id); return e ? String(e.value||'') : ''; }
+function setv(id, v){ var e = el(id); if (e && v) e.value = v; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(n){ n = parseFloat(n)||0; return Math.round(n).toLocaleString('en-IN'); }
+function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+
+function pill(st){
+  var m = {BOOKED:['p-book','Nayi'], CONFIRMED:['p-conf','Confirm'], ENROUTE:['p-road','Raste mein'],
+           ARRIVED:['p-arr','Pahunche'], COMPLETED:['p-done','Poora'], VERIFIED:['p-ver','Verify'],
+           NOT_AVAILABLE:['p-miss','Nahi hua'], RESCHEDULED:['p-book','Aage badha'],
+           CANCELLED:['p-miss','Cancel'], VOID:['p-miss','Void']};
+  var x = m[st] || ['p-book', st];
+  return '<span class="pill '+x[0]+'">'+esc(x[1])+'</span>';
+}
+
+function pickChip(wrapId, node){
+  var w = el(wrapId);
+  Array.prototype.forEach.call(w.children, function(c){ c.classList.remove('on'); });
+  node.classList.add('on');
+}
+function chipVal(wrapId){
+  var w = el(wrapId); if (!w) return '';
+  var on = w.querySelector('.chip.on');
+  return on ? on.getAttribute('data-v') : '';
+}
+
+var toastT = null;
+function toast(msg, kind){
+  var t = el('toast');
+  t.textContent = msg;
+  t.className = 'toast on' + (kind ? ' '+kind : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.className = 'toast'; }, 3400);
+}
+function fail(e){ toast('Kuch gadbad hui. Dobara koshish karein.','err'); }
+function fatal(e){
+  var msg=(e&&e.message)?e.message:String(e);
+  el('app').innerHTML='<div class="card"><p class="name" style="color:#E4002B">Load nahi hua</p>'
+    +'<p class="sub" style="margin-top:8px">Server ne ye bataya:</p>'
+    +'<div class="wa" style="color:#8C1D1D">'+esc(msg)+'</div>'
+    +'<button class="btn pri" onclick="start()">Dobara koshish karein</button>'
+    +'<p class="hint" style="margin-top:10px">Yahi message mujhe bhej do.</p></div>';
+}
+</script>
+</body>
+</html>
