@@ -25,3 +25,6 @@ Deploy → Manage deployments → pencil → Version = New version → Deploy
 Test /dev first
 
 Do NOT paste Code_OPEN_FIXES.gs (notes only, not a real project file).
+
+OPEN #3 (Booking list): fixed inside Daybook_HomeService.gs — hsUpcoming returns array.
+After paste Daybook bridge → Deploy New version → hard-refresh → Booking list.

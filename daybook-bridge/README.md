@@ -38,7 +38,9 @@ This file prevents that on write:
 
 Home Care side also needs `Setup.gs` + `repairSlotTimes()` (see `../tvs-home-care/`).
 
-## OPEN #3 — Booking list (`hsListHtml` undefined)
+## OPEN #3 — Booking list (`list.filter is not a function`)
 
-**Not a bridge `.gs` bug.** Client functions live in Daybook `Index.html`. See `OPEN3_BookingList.md`.
-Do not change Daybook `Code.gs` / `Data.gs` / core Index for SlotTime; for the list bug, only touch the Home Service HTML/JS block after you have the SyntaxError line.
+**Fixed in this file.** `hsUpcoming` must return a **raw array** (Index.html calls `.filter` on it).
+Do not return `{ ok, jobs }`. Also sets `isLive` / `canChange` for the list UI.
+
+Paste `Daybook_HomeService.gs` → Deploy **New version** → hard-refresh Booking list.

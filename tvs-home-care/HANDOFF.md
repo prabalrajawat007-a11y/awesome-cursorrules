@@ -83,11 +83,10 @@ Added a `fatal(e)` function that renders the real server error in a red box inst
 **Fix:** `slotTimeStr_` / `writeSlotTime_` in Home Care `Code.gs`; `ensureJobSheet_` + menu **SlotTime repair** in `Setup.gs`; mirror `hsSlotTimeStr_` / `hsWriteSlotTime_` in Daybook `Daybook_HomeService.gs`.
 **After paste:** run `repairSlotTimes()` once in Home Care editor, then deploy **New version**.
 
-### OPEN #3 — Daybook "Booking list" (`hsListHtml` undefined) — DIAGNOSED, needs live line
-This is in the **Daybook** project client (`Index.html`), not Home Care server. Server is fine (`hsDebug` OK).
-`typeof hsListHtml === 'undefined'` ⇒ SyntaxError earlier in the same script **or** Home Service block missing from the saved file.
-**Do not rewrite Daybook core.** Steps: Daybook `/dev` → Console (`userCodeAppPanel`) → first `Uncaught SyntaxError: Index.html:LINE` → paste that LINE here for a surgical Home Service–only fix if applicable.
-Full checklist: `daybook-bridge/OPEN3_BookingList.md`.
+### FIXED IN CODE — OPEN #3 — Daybook Booking list (`list.filter is not a function`)
+**Cause:** `hsUpcoming` returned `{ ok: true, jobs: [...] }` but Index.html stores the result and calls `.filter` — needs a raw **array**. Also needs `isLive` on each job.
+**Fix:** `daybook-bridge/Daybook_HomeService.gs` — `hsUpcoming` returns array + `isLive`/`canChange`. No Index.html change.
+**After paste:** Daybook Deploy **New version** → hard-refresh → Booking list.
 
 ---
 

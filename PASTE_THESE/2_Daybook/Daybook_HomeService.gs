@@ -7,11 +7,15 @@
  *
  * OPEN #2: SlotTime always plain text via hsWriteSlotTime_ / hsSlotTimeStr_
  * so Sheets "10-12" ko date na banaaye.
+ *
+ * OPEN #3: hsUpcoming MUST return a raw ARRAY (not {ok, jobs}).
+ * Daybook Index.html does: S.hs.upcoming = list; then list.filter(...)
+ * Returning an object → TypeError: list.filter is not a function.
  */
 
 var HS_PROP_KEY = 'HS_SHEET_ID';
 var HS_TZ = 'Asia/Kolkata';
-var HS_LIVE = true;
+var HS_LIVE = ['BOOKED', 'CONFIRMED', 'ENROUTE', 'ARRIVED'];
 
 var _hsCfgCache = null;
 var _hsSsCache = null;
@@ -491,48 +495,66 @@ function hsMsg_(jobNo, p) {
    UPCOMING / FIND / GET-SET
    ============================================================ */
 
+/**
+ * Aane wali bookings — Daybook Booking list.
+ * MUST return Array. Index.html: call('hsUpcoming').then(list => S.hs.upcoming = list)
+ */
 function hsUpcoming(days) {
-  days = days || 7;
   var out = [];
-  var start = new Date();
-  start = new Date(hsYmd_(start) + 'T00:00:00+05:30');
-  var end = new Date(start);
-  end.setDate(end.getDate() + Number(days));
+  var today = hsYmd_(new Date());
+  var d = new Date();
+  // Optional days window (Index usually calls with no args → this month + next)
+  var useWindow = days != null && days !== '' && !isNaN(Number(days));
+  var endKey = null;
+  if (useWindow) {
+    var end = new Date(today + 'T00:00:00+05:30');
+    end.setDate(end.getDate() + Number(days));
+    endKey = hsYmd_(end);
+  }
 
-  var ss = hsSS_();
-  ss.getSheets().forEach(function (sh) {
-    if (!/^Jobs \d{4}-\d{2}$/.test(sh.getName())) return;
-    if (sh.getLastRow() < 2) return;
-    var cm = hsCol_(sh);
-    sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
-      var o = hsObj_(r, cm);
-      if (['CANCELLED', 'VOID'].indexOf(String(o.Status)) > -1) return;
-      if (!(o.SlotDate instanceof Date)) return;
-      if (o.SlotDate < start || o.SlotDate > end) return;
-      out.push({
-        JobNo: o.JobNo,
-        Status: o.Status,
-        CustName: o.CustName,
-        Phone: o.Phone,
-        RegNo: o.RegNo,
-        Model: o.Model,
-        Area: o.Area,
-        SlotDate: hsYmd_(o.SlotDate),
-        SlotTime: hsSlotTimeStr_(o.SlotTime),
-        ServiceType: o.ServiceType,
-        Mechanic: o.Mechanic || '',
-        Amount: o.Amount || '',
-        PayMode: o.PayMode || ''
+  var months = useWindow ? Math.max(2, Math.ceil(Number(days) / 28) + 1) : 2;
+  for (var i = 0; i < months; i++) {
+    var sh = hsSS_().getSheetByName(hsJobSheetName_(d));
+    if (sh && sh.getLastRow() > 1) {
+      var cm = hsCol_(sh);
+      sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
+        var o = hsObj_(r, cm);
+        if (HS_LIVE.indexOf(String(o.Status)) === -1) return;
+        if (!(o.SlotDate instanceof Date)) return;
+        var sd = hsYmd_(o.SlotDate);
+        if (sd < today) return;
+        if (endKey && sd > endKey) return;
+        out.push({
+          JobNo: o.JobNo,
+          CustName: o.CustName,
+          Phone: o.Phone,
+          RegNo: o.RegNo,
+          Model: o.Model,
+          HouseNo: o.HouseNo,
+          Area: o.Area,
+          Landmark: o.Landmark,
+          SlotDate: sd,
+          SlotTime: hsSlotTimeStr_(o.SlotTime),
+          Complaint: o.Complaint,
+          ServiceType: o.ServiceType,
+          Status: o.Status,
+          Mechanic: o.Mechanic || '',
+          canChange: true,
+          isLive: String(o.Status) !== 'BOOKED' // mechanic chhu chuka
+        });
       });
-    });
-  });
+    }
+    d.setMonth(d.getMonth() + 1);
+  }
 
   out.sort(function (a, b) {
     if (a.SlotDate !== b.SlotDate) return a.SlotDate < b.SlotDate ? -1 : 1;
     var order = hsCfgList_('SlotTimes');
-    return order.indexOf(a.SlotTime) - order.indexOf(b.SlotTime);
+    var ia = order.indexOf(a.SlotTime), ib = order.indexOf(b.SlotTime);
+    if (ia >= 0 && ib >= 0) return ia - ib;
+    return String(a.SlotTime) < String(b.SlotTime) ? -1 : 1;
   });
-  return { ok: true, jobs: out };
+  return out; // raw array — Index.html list.filter needs this
 }
 
 function hsFindRow_(jobNo) {
@@ -772,10 +794,11 @@ function hsDebug() {
   try {
     var c = hsCheck();
     var up = hsUpcoming(14);
-    var msg = 'OK - ' + ((up && up.jobs) ? up.jobs.length : 0) + ' booking mili';
+    var jobs = Array.isArray(up) ? up : ((up && up.jobs) || []);
+    var msg = 'OK - ' + jobs.length + ' booking mili';
     Logger.log(msg);
     Logger.log(JSON.stringify(c));
-    return { ok: true, check: c, msg: msg, sample: (up.jobs || []).slice(0, 5) };
+    return { ok: true, check: c, msg: msg, sample: jobs.slice(0, 5) };
   } catch (e) {
     Logger.log('ERROR: ' + e.message);
     return { ok: false, error: String(e.message || e) };

@@ -1,52 +1,36 @@
-# OPEN #3 — Daybook Booking list (`hsListHtml` undefined)
+# OPEN #3 — Daybook Booking list (`list.filter is not a function`)
 
-## Verdict
+## Root cause (confirmed from console)
 
-**Server side is OK.** `hsDebug` / `hsUpcoming` already return bookings.
-**Client side is broken** in Daybook `Index.html`: `typeof hsListHtml === 'undefined'`.
-
-That means either:
-
-1. A **SyntaxError earlier** in the same `<script>` block (most likely) — the parser stops, so every function *after* the bad line is undefined, including `hsListHtml`, OR
-2. The Home Service function block was **never saved** / is missing from the deployed file.
-
-Per project rule: **do not rewrite Daybook core `Index.html`**. Only the Home Service block may be touched, and only after the real SyntaxError line is known.
-
-## How to find the break (2 minutes)
-
-1. Open Daybook **`/dev`** URL (Test deployment = latest saved code).
-2. Hard refresh (`Cmd+Shift+R`).
-3. DevTools → Console. Context dropdown → **`userCodeAppPanel`** (not `top`).
-4. Look for the **first** red error:
-   - `Uncaught SyntaxError: ... Index.html:LINE` ← that LINE is the fix target
-   - Or run: `loadHome('list')` and read the exact red message
-5. Confirm: `typeof hsListHtml` — if still `'undefined'`, the script never finished parsing.
-
-## What should exist in Index.html
-
-Near the Home Service section, **just before** the comment:
-
-```text
-/* ---------------- VERIFY (sirf ADMIN) ---------------- */
+```
+TypeError: list.filter is not a function
+at hsListHtml
+at renderHome
 ```
 
-these client functions must be present (same names Daybook HTML already calls):
+Daybook `Index.html` does:
 
-- `hsListHtml`
-- `hsAskChange` / `hsChgSlots` / `hsPickIn` / `hsValIn` / `hsDoChange`
-- plus the rest of the Home Service UI helpers that call `google.script.run.hs*`
+```js
+call('hsUpcoming').then(function(list){ S.hs.upcoming = list || []; renderHome(); });
+// ...
+var list = S.hs.upcoming || [];
+list.filter(...)  // needs Array
+```
 
-If those names are present in the Apps Script editor file but still `undefined` at runtime → **SyntaxError earlier** (not missing paste).
+A broken bridge returned `{ ok: true, jobs: [...] }` → object has no `.filter`.
 
-## What this repo will NOT do blindly
+## Fix (Daybook bridge only — no Index.html change)
 
-There is **no** Daybook `Index.html` copy in this workspace with the live SyntaxError line. Blindly replacing core Daybook HTML would violate “keep Daybook the same.”
+In `Daybook_HomeService.gs`, `hsUpcoming` now:
 
-**To finish OPEN #3:** paste the console `SyntaxError` line + number (or the Home Service block of `Index.html`) into the chat. Then we can do a surgical one-line / one-block fix only in the Home Service section if that is where the break is; if the break is in core Daybook JS, we report the exact line and leave core untouched.
+1. **Returns a raw array**
+2. Sets `isLive` / `canChange` (list UI pills + late-change warn)
+3. Uses live statuses `BOOKED|CONFIRMED|ENROUTE|ARRIVED`
+4. Keeps SlotTime as text via `hsSlotTimeStr_`
 
-## After any Index.html fix
+## Paste
 
-1. Save Daybook project
-2. Test on `/dev` first — `typeof hsListHtml` must be `'function'`
-3. Deploy → Manage deployments → Edit → **New version** (not New deployment)
-4. Hard-refresh the live portal
+Replace only: `PASTE_THESE/2_Daybook/Daybook_HomeService.gs`  
+→ Daybook project file `Daybook_HomeService.gs`
+
+Then: Save → Deploy **New version** → hard-refresh `/dev` → click **Booking list**.
