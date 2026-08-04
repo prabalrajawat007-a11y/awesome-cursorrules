@@ -114,6 +114,16 @@ function ymd_(d) {
   return Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
 }
 
+/** SlotDate Date ya "yyyy-MM-dd" string — Job board date match ke liye */
+function slotDateKey_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) return ymd_(v);
+  var s = String(v || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  var d = new Date(s);
+  if (!isNaN(d.getTime())) return ymd_(d);
+  return '';
+}
+
 /* ============================================================
    OPEN #1 + #2 HELPERS — ymd_ ke baad
    ============================================================ */
@@ -433,8 +443,9 @@ function apiMechanicJobs(mechId, dateStr) {
     var order = getCfgList_('SlotTimes');
     sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues().forEach(function (r) {
       var o = rowToObj_(r, cm);
-      if (!(o.SlotDate instanceof Date) || ymd_(o.SlotDate) !== key) return;
-      if (['CANCELLED', 'VOID'].indexOf(String(o.Status)) > -1) return;
+      // Daybook bookings kabhi SlotDate string / timezone se hide ho jaate the
+      if (slotDateKey_(o.SlotDate) !== key) return;
+      if (['CANCELLED', 'VOID', 'RESCHEDULED'].indexOf(String(o.Status)) > -1) return;
       if (!mechMatch_(o.Mechanic, mechId)) return;
       out.push(slimJob_(o));
     });
@@ -1127,14 +1138,59 @@ function waLink_(phone, msg) {
 function hcDebugJobs() {
   try {
     var r = apiMechanicJobs('', null);
-    Logger.log('OK jobs=' + (r && r.jobs ? r.jobs.length : 'NULL'));
-    Logger.log('payModes=' + JSON.stringify(r && r.cfg ? r.cfg.payModes : 'no cfg'));
+    Logger.log('TODAY board date=' + (r && r.date) + ' jobs=' + (r && r.jobs ? r.jobs.length : 'NULL'));
     if (r && r.jobs) {
       r.jobs.forEach(function (j) {
         Logger.log(j.JobNo + ' | ' + j.SlotTime + ' | ' + j.Mechanic + ' | ' + j.Status);
       });
     }
+    // Sheet mein raw rows (date filter ignore) — Daybook booking sheet mein hai ya nahi
+    var sh = ss_().getSheetByName(jobSheetName_(new Date()));
+    if (sh && sh.getLastRow() > 1) {
+      var cm = colMap_(sh);
+      Logger.log('--- raw sheet ' + sh.getName() + ' last rows ---');
+      var rows = sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
+      var start = Math.max(0, rows.length - 8);
+      for (var i = start; i < rows.length; i++) {
+        var o = rowToObj_(rows[i], cm);
+        Logger.log(o.JobNo + ' | SlotDate=' + slotDateKey_(o.SlotDate) + ' rawType=' +
+          (o.SlotDate instanceof Date ? 'Date' : typeof o.SlotDate) +
+          ' | ' + slotTimeStr_(o.SlotTime) + ' | Mech=' + o.Mechanic + ' | ' + o.Status);
+      }
+    }
   } catch (e) {
     Logger.log('ERROR: ' + e.message + ' | ' + e.stack);
   }
+}
+
+/** Purani Daybook staff Mechanic IDs blank karo taaki jobs sabko dikhen */
+function repairStaleMechanics() {
+  var ss = ss_();
+  var mechs = activeMechanics_();
+  var known = {};
+  mechs.forEach(function (m) {
+    known[String(m.id)] = true;
+    known[String(m.id).toUpperCase()] = true;
+    known[String(m.name).toUpperCase()] = true;
+  });
+  var fixed = 0;
+  ss.getSheets().forEach(function (sh) {
+    if (!/^Jobs \d{4}-\d{2}$/.test(sh.getName())) return;
+    if (sh.getLastRow() < 2) return;
+    var cm = colMap_(sh);
+    if (cm.Mechanic === undefined) return;
+    var col = cm.Mechanic + 1;
+    var vals = sh.getRange(2, col, sh.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < vals.length; i++) {
+      var jm = String(vals[i][0] || '').trim();
+      if (!jm) continue;
+      if (known[jm] || known[jm.toUpperCase()]) continue;
+      sh.getRange(i + 2, col).setValue('');
+      fixed++;
+    }
+  });
+  var msg = 'Stale Mechanic blank: ' + fixed + ' rows';
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
+  return msg;
 }

@@ -398,7 +398,9 @@ function hsBook(p) {
     put('SlotTime', p.slotTime);
     put('Complaint', String(p.complaint || '').trim());
     put('ServiceType', String(p.serviceType || '').trim());
-    put('Mechanic', String(p.mechanic || p.mechId || '').trim());
+    // Sirf Home Care _Mechanics ID/name — Daybook staff ID (S26…) mat likho
+    // warna Home Care portal pe booking hide ho sakti hai
+    put('Mechanic', hsResolveMech_(p.mechanic || p.mechId || ''));
     put('MechNote', String(p.mechNote || '').trim());
     put('OdoPrev', hsLastOdo_(hsReg_(p.regNo)) || '');
 
@@ -489,6 +491,28 @@ function hsMsg_(jobNo, p) {
   return dealer + ' Home Care booking OK\nJob: ' + jobNo +
     '\n' + String(p.custName || '') + ' / ' + hsPhone_(p.phone) +
     '\n' + hsReg_(p.regNo) + ' · ' + String(p.slotDate) + ' ' + String(p.slotTime);
+}
+
+/**
+ * Daybook se aaya mechanic ID Home Care _Mechanics mein hona chahiye.
+ * Daybook _Staff IDs (jaise S260804…) reject → blank → Home Care pe sabko dikhe.
+ */
+function hsResolveMech_(raw) {
+  var want = String(raw || '').trim();
+  if (!want) return '';
+  try {
+    var msh = hsSS_().getSheetByName('_Mechanics');
+    if (!msh || msh.getLastRow() < 2) return '';
+    var rows = msh.getRange(2, 1, msh.getLastRow() - 1, 4).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i][0] || String(rows[i][3]).toUpperCase() === 'NO') continue;
+      var id = String(rows[i][0]).trim();
+      var name = String(rows[i][1] || '').trim();
+      if (id === want || id.toUpperCase() === want.toUpperCase()) return id;
+      if (name && name.toUpperCase() === want.toUpperCase()) return id;
+    }
+  } catch (e) {}
+  return ''; // unknown → blank → Home Care job board pe dikhegi
 }
 
 /* ============================================================

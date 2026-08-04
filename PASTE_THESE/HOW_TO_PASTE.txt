@@ -10,8 +10,16 @@ Folder: 1_HomeCare/
   Mechanics_FromDaybook.gs → replace Mechanics_FromDaybook.gs
 
 Then in editor: Run  repairSlotTimes()  once
+Optional if old Daybook bookings hidden: Run  repairStaleMechanics()  once
 Deploy → Manage deployments → pencil → Version = New version → Deploy
 Test /dev first
+
+IMPORTANT — Daybook booking Home Care pe dikhe:
+1. Paste Home Care Code.gs (OPEN #1 mechMatch + date harden) + New version
+2. Admin Job board date = booking ki SlotDate (sirf "aaj" nahi)
+3. Sheet Jobs YYYY-MM mein row check karo — JobNo / SlotDate / Mechanic
+4. Mechanic app: localStorage.removeItem('hc_mech'); reload; re-pick
+5. Daybook bridge bhi naya paste (hsResolveMech_) — galat Daybook staff ID nahi likhega
 
 ═══════════════════════════════════════════════════════════
 DAYBOOK Apps Script project  (Home Service bridge ONLY)
