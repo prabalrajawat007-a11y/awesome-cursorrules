@@ -19,6 +19,12 @@ Editor mein ek baar:
 Deploy → Manage deployments → pencil → New version → Deploy
 Test /dev pe pehle.
 
+ACTIVE=NO FIX (sirf mechanics dikhane ke liye):
+  Paste Mechanics_FromDaybook.gs → Deploy New version (zaroori — purana code Daybook se sab wapas laata tha)
+  Sheet `_Mechanics` → non-mechanic Active=NO
+  Hard refresh portal. Ab Active=NO Daybook se dubara nahi aayega.
+  Mirror bhi Active=NO preserve karta hai.
+
 Mechanic app: localStorage.removeItem('hc_mech'); reload; Sameer dubara choose.
 Mechanic list pe DATE badal sakte ho (sirf aaj nahi).
 

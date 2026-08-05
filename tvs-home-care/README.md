@@ -8,7 +8,7 @@ Paste these files into the **Home Care** Apps Script project (replace same-named
 |------|------|--------|
 | #1 | Bookings hidden by strict Mechanic ID filter | `Code.gs` |
 | #2 | SlotTime auto-converted to Date (`10-12` → date) | `Code.gs`, `Setup.gs` |
-| B (already) | `activeMechanics_()` stays local `_Mechanics` only | `Mechanics_FromDaybook.gs` |
+| B / Active | Portal sirf local `_Mechanics` + Active≠NO (Daybook merge band — Active=NO wapas nahi aate) | `Mechanics_FromDaybook.gs` |
 
 ## Deploy steps (Home Care)
 

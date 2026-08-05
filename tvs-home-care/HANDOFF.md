@@ -58,17 +58,8 @@ function ss_() {
 
 ### FIXED — Home Care app infinite spinner, bug B: `activeMechanics_()` pulled from Daybook
 The extra file `Mechanics_FromDaybook.gs` OVERRIDES `activeMechanics_()` to read mechanics from the **Daybook** `_Staff` sheet via `openById(DaybookSheetId)`. Web app lacked cross-file auth → `apiBookingForm`/`apiMechanicJobs` returned null → spinner. ("Action Required" in the address bar = this pending auth.)
-**Fix (done) — replace the whole `activeMechanics_()` in `Mechanics_FromDaybook.gs` with the simple local reader:**
-```javascript
-function activeMechanics_() {
-  var sh = ss_().getSheetByName('_Mechanics');
-  if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-    .filter(function (r) { return r[0] && String(r[3]).toUpperCase() !== 'NO'; })
-    .map(function (r) { return { id: String(r[0]), name: String(r[1]), phone: String(r[2]) }; });
-}
-```
-Also: `_Mechanics` sheet must have >=1 active row (MechId | Name | Phone | Active=YES). Result: **Home Care app now opens.** [DONE]
+**Fix (done):** `activeMechanics_()` = **local `_Mechanics` only** (Active≠NO). Daybook runtime merge removed — it was re-adding people after you set Active=NO. Use menu **Daybook staff → Mechanics** only when adding someone new; mirror preserves existing Active=NO.
+Also: `_Mechanics` sheet must have >=1 active row (MechId | Name | Phone | Active=YES). Result: **Home Care app now opens** + Active=NO respected. [DONE]
 
 ### FIXED — safety net (done): `fatal()` in Admin.html + Mechanic.html
 Added a `fatal(e)` function that renders the real server error in a red box instead of a dead spinner, and pointed the boot calls' `withFailureHandler` to `fatal` (Admin: `apiBookingForm`, `apiMechanicJobs`, `hcPendingVerify`; Mechanic: `apiBookingForm` in `loadMechPicker`).
