@@ -1,0 +1,46 @@
+PASTE MAP — replace entire file (Ctrl/Cmd+A → paste)
+
+═══════════════════════════════════════════════════════════
+HOME CARE Apps Script  (5 files)
+Sheet: 1SuhZclkLi-HZO3rvjvKhyeC5_v8dU8G5ynuKdt98FVc
+Folder: 1_HomeCare/
+═══════════════════════════════════════════════════════════
+  Code.gs                  → Code.gs
+  Setup.gs                 → Setup.gs
+  Mechanics_FromDaybook.gs → Mechanics_FromDaybook.gs
+  Admin.html               → Admin.html
+  Mechanic.html            → Mechanic.html
+
+Editor mein ek baar:
+  1) hcMirrorStaffToMechanics()  ← Daybook staff (Sameer) → _Mechanics
+  2) repairStaleMechanics()      ← optional, purani galat IDs blank
+  3) repairSlotTimes()           ← optional
+
+Deploy → Manage deployments → pencil → New version → Deploy
+Test /dev pe pehle.
+
+Mechanic app: localStorage.removeItem('hc_mech'); reload; Sameer dubara choose.
+Mechanic list pe DATE badal sakte ho (sirf aaj nahi).
+
+═══════════════════════════════════════════════════════════
+DAYBOOK Apps Script  (1 file)
+Folder: 2_Daybook/
+═══════════════════════════════════════════════════════════
+  Daybook_HomeService.gs → Daybook_HomeService.gs
+
+Deploy → New version. Index.html / Code.gs / Data.gs mat chhedo.
+
+Fixes in this pack:
+- Sameer / name+id mechanic match + Daybook staff assign
+- Area [object Object] → area names
+- Phone autofill (custName/regNo…)
+- WhatsApp waMessage
+- Verify tab (array return — spinner fix)
+- Admin new booking → mechanic app (date + match)
+
+
+MECHANIC UI + ODO + PHOTOS (latest):
+  Paste Mechanic.html + Code.gs + Setup.gs
+  Run setMinPhotosZero() once (photos optional)
+  Deploy New version
+  Odo now sends as odoReading; signature smoother; TVS premium UI
